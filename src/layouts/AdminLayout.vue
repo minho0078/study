@@ -1,12 +1,29 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
-import { LayoutDashboard, LogOut, Users } from '@lucide/vue'
-import { Button } from '@/components/ui/button'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { LayoutDashboard, LogOut, ShieldCheck, Users } from '@lucide/vue'
+import { Separator } from '@/components/ui/separator'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from '@/components/ui/sidebar'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
 const icons: Record<string, Component> = {
   dashboard: LayoutDashboard,
@@ -25,44 +42,83 @@ const menus = computed(() =>
       icon: icons[String(r.name)],
     })),
 )
+
+const currentTitle = computed(() => route.meta.title ?? '')
 </script>
 
 <template>
-  <div class="flex min-h-screen">
-    <aside class="flex w-56 flex-col border-r bg-muted/40">
-      <div class="px-4 py-5 text-lg font-semibold">관리자</div>
+  <SidebarProvider>
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" as-child>
+              <RouterLink :to="{ name: 'dashboard' }">
+                <div
+                  class="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg"
+                >
+                  <ShieldCheck class="size-4" />
+                </div>
+                <span class="truncate font-semibold">관리자</span>
+              </RouterLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
 
-      <nav class="flex-1 space-y-1 px-2">
-        <RouterLink
-          v-for="menu in menus"
-          :key="menu.name"
-          :to="{ name: menu.name }"
-          class="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
-          exact-active-class="bg-accent font-medium"
-        >
-          <component :is="menu.icon" v-if="menu.icon" class="size-4" />
-          {{ menu.title }}
-        </RouterLink>
-      </nav>
-    </aside>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>메뉴</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem v-for="menu in menus" :key="menu.name">
+                <SidebarMenuButton
+                  as-child
+                  :is-active="route.name === menu.name"
+                  :tooltip="menu.title"
+                >
+                  <RouterLink :to="{ name: menu.name }">
+                    <component :is="menu.icon" v-if="menu.icon" />
+                    <span>{{ menu.title }}</span>
+                  </RouterLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-    <div class="flex flex-1 flex-col">
-      <header class="flex h-14 items-center justify-end gap-3 border-b px-6">
-        <span class="text-sm">
-          {{ auth.user?.name }}
-          <span v-if="auth.user?.department" class="text-muted-foreground">
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="로그아웃" @click="auth.logout()">
+              <LogOut />
+              <span>로그아웃</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+
+    <SidebarInset>
+      <header class="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+        <SidebarTrigger class="-ml-1" />
+        <Separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4" />
+        <span class="text-sm font-medium">{{ currentTitle }}</span>
+
+        <span v-if="auth.user" class="ml-auto text-sm">
+          {{ auth.user.name }}
+          <span v-if="auth.user.department" class="text-muted-foreground">
             · {{ auth.user.department }}
           </span>
         </span>
-        <Button variant="ghost" size="sm" @click="auth.logout()">
-          <LogOut class="size-4" />
-          로그아웃
-        </Button>
       </header>
 
       <main class="flex-1 p-6">
         <RouterView />
       </main>
-    </div>
-  </div>
+    </SidebarInset>
+  </SidebarProvider>
 </template>
