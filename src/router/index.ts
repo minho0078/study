@@ -8,6 +8,11 @@ const router = createRouter({
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
     },
+    {
+      path: '/pub',
+      name: 'pub',
+      component: () => import('@/views/PubView.vue'),
+    },
   ],
 })
 
