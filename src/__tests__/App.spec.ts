@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import HomeView from '../views/HomeView.vue'
+import HomePage from '../views/HomePage.vue'
 
-describe('HomeView', () => {
+describe('HomePage', () => {
   it('renders properly', () => {
-    expect(mount(HomeView).text()).toContain('You did it!')
+    expect(mount(HomePage).text()).toContain('You did it!')
   })
 })

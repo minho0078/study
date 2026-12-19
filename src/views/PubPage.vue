@@ -4,6 +4,15 @@ import { BellIcon, HomeIcon, InboxIcon, SettingsIcon } from '@lucide/vue'
 import { VisAxis, VisGroupedBar, VisXYContainer } from '@unovis/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer } from '@/components/ui/chart'
 import {
@@ -110,6 +119,36 @@ const chartY = (d: Datum) => d.value
         <Button size="icon" variant="outline"><BellIcon /></Button>
         <Button size="icon-lg" variant="outline"><BellIcon /></Button>
         <Button disabled>disabled</Button>
+      </div>
+    </section>
+
+    <!-- Card -->
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-semibold">Card</h2>
+      <Separator />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>카드 제목</CardTitle>
+            <CardDescription>카드 설명 텍스트입니다.</CardDescription>
+            <CardAction>
+              <Button variant="ghost" size="icon-sm"><BellIcon /></Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <p class="text-sm">카드 본문 내용이 들어갑니다.</p>
+          </CardContent>
+          <CardFooter class="gap-2">
+            <Button variant="outline">취소</Button>
+            <Button>확인</Button>
+          </CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>헤더만 있는 카드</CardTitle>
+            <CardDescription>설명만 포함된 간단한 카드입니다.</CardDescription>
+          </CardHeader>
+        </Card>
       </div>
     </section>
 
