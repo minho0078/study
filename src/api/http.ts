@@ -36,3 +36,22 @@ http.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+
+/**
+ * Axios를 거치지 않는 fetch 요청(hyparquet 등)용 래퍼.
+ * Axios 인터셉터와 같은 핸들러(setAuthErrorHandler)로 401/403을 처리한다.
+ * 쿠키는 같은 출처에서 fetch 기본값(credentials: 'same-origin')으로 전송된다.
+ */
+export const authFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init)
+
+  if (res.status === 401) {
+    onAuthError?.(401)
+  } else if (res.status === 403 && init?.method !== 'HEAD') {
+    // hyparquet는 HEAD가 403이면 Range GET으로 크기를 다시 조회한다(서명 URL 대응).
+    // HEAD의 403은 최종 실패가 아니므로 이동시키지 않고, 이어지는 GET의 결과로 판단한다.
+    onAuthError?.(403)
+  }
+
+  return res
+}

@@ -32,6 +32,12 @@ const router = createRouter({
           component: () => import('@/views/MembersPage.vue'),
           meta: { title: '회원 관리', roles: ['ADMIN', 'MANAGER'] },
         },
+        {
+          path: 'data',
+          name: 'data',
+          component: () => import('@/views/DataPage.vue'),
+          meta: { title: '데이터 흐름', public: true },
+        },
       ],
     },
     {

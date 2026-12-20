@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, LogOut, ShieldCheck, Users } from '@lucide/vue'
+import { Database, LayoutDashboard, LogOut, ShieldCheck, Users } from '@lucide/vue'
 import { Separator } from '@/components/ui/separator'
 import {
   Sidebar,
@@ -28,6 +28,7 @@ const route = useRoute()
 const icons: Record<string, Component> = {
   dashboard: LayoutDashboard,
   members: Users,
+  data: Database,
 }
 
 // 라우트 정의(meta.title)로 메뉴를 만들고, 권한 없는 메뉴는 숨김

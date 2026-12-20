@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import App from './App.vue'
 import router from './router'
 import { setAuthErrorHandler } from './api/http'
@@ -11,6 +12,7 @@ const pinia = createPinia()
 
 // 순서 중요: 라우터 가드가 스토어를 쓰므로 Pinia를 먼저 등록
 app.use(pinia)
+app.use(VueQueryPlugin)
 app.use(router)
 
 // http.ts는 라우터를 직접 import하지 않고, 여기서 "401/403이면 어디로 갈지"를 등록
