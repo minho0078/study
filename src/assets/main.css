@@ -124,3 +124,13 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* 스크롤은 유지하고 스크롤바만 숨김 (shadcn SidebarContent 등에서 사용) */
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
