@@ -45,6 +45,12 @@ const router = createRouter({
       name: 'pub',
       component: () => import('@/views/PubPage.vue'),
     },
+    {
+      path: '/sidebar',
+      name: 'sidebar',
+      component: () => import('@/views/SidebarPage.vue'),
+      meta: { public: true },
+    },
   ],
 })
 

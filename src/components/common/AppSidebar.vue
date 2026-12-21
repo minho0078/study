@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarRail,
+  type SidebarProps,
+} from '@/components/ui/sidebar'
+import NavMain from './NavMain.vue'
+import NavProjects from './NavProjects.vue'
+import NavUser from './NavUser.vue'
+import TeamSwitcher from './TeamSwitcher.vue'
+import type { NavItem, NavProject, NavProjectAction, SidebarUser, Team } from './types'
+
+// 데이터만 넘기면 팀 전환 · 메인 메뉴 · 프로젝트 · 사용자 메뉴가 구성되는 사이드바
+// 각 영역은 slot(header / content / footer)으로 통째로 교체할 수 있음
+const props = withDefaults(
+  defineProps<
+    SidebarProps & {
+      teams?: Team[]
+      navMain?: NavItem[]
+      navMainLabel?: string
+      projects?: NavProject[]
+      projectsLabel?: string
+      user?: SidebarUser
+    }
+  >(),
+  { collapsible: 'icon' },
+)
+
+const emit = defineEmits<{
+  projectAction: [action: NavProjectAction, project: NavProject]
+  logout: []
+}>()
+</script>
+
+<template>
+  <Sidebar
+    :side="props.side"
+    :variant="props.variant"
+    :collapsible="props.collapsible"
+    :class="props.class"
+  >
+    <SidebarHeader v-if="$slots.header || teams?.length">
+      <slot name="header">
+        <TeamSwitcher v-if="teams?.length" :teams="teams" />
+      </slot>
+    </SidebarHeader>
+    <SidebarContent>
+      <slot name="content">
+        <NavMain v-if="navMain?.length" :items="navMain" :label="navMainLabel" />
+        <NavProjects
+          v-if="projects?.length"
+          :projects="projects"
+          :label="projectsLabel"
+          @action="(action, project) => emit('projectAction', action, project)"
+        />
+      </slot>
+    </SidebarContent>
+    <SidebarFooter v-if="$slots.footer || user">
+      <slot name="footer">
+        <NavUser v-if="user" :user="user" @logout="emit('logout')" />
+      </slot>
+    </SidebarFooter>
+    <SidebarRail />
+  </Sidebar>
+</template>
