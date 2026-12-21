@@ -11,7 +11,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar'
-import type { NavItem } from './types'
+import type { BreadcrumbEntry, NavItem, NavSubItem } from './types'
+import { trailKey } from './utils'
 
 withDefaults(
   defineProps<{
@@ -20,6 +21,30 @@ withDefaults(
   }>(),
   { label: 'Platform' },
 )
+
+const emit = defineEmits<{
+  /** 메뉴 클릭 시 선택된 경로 (예: [Playground, History]) */
+  select: [trail: BreadcrumbEntry[]]
+}>()
+
+// 현재 선택된 메뉴 키 (trailKey 형식). v-model:active 로 부모와 공유
+const active = defineModel<string>('active')
+
+function trailOf(item: NavItem, subItem?: NavSubItem): BreadcrumbEntry[] {
+  const trail: BreadcrumbEntry[] = [{ title: item.title, href: item.url }]
+  if (subItem) trail.push({ title: subItem.title, href: subItem.url })
+  return trail
+}
+
+function isActive(item: NavItem, subItem?: NavSubItem) {
+  return active.value === trailKey(trailOf(item, subItem))
+}
+
+function select(item: NavItem, subItem?: NavSubItem) {
+  const trail = trailOf(item, subItem)
+  active.value = trailKey(trail)
+  emit('select', trail)
+}
 </script>
 
 <template>
@@ -47,8 +72,8 @@ withDefaults(
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem v-for="subItem in item.items" :key="subItem.title">
-                  <SidebarMenuSubButton as-child>
-                    <a :href="subItem.url">
+                  <SidebarMenuSubButton as-child :is-active="isActive(item, subItem)">
+                    <a :href="subItem.url" @click="select(item, subItem)">
                       <span>{{ subItem.title }}</span>
                     </a>
                   </SidebarMenuSubButton>
@@ -60,8 +85,8 @@ withDefaults(
 
         <!-- 하위 메뉴가 없으면 단일 링크 -->
         <SidebarMenuItem v-else>
-          <SidebarMenuButton as-child :tooltip="item.title" :is-active="item.isActive">
-            <a :href="item.url">
+          <SidebarMenuButton as-child :tooltip="item.title" :is-active="isActive(item)">
+            <a :href="item.url" @click="select(item)">
               <component :is="item.icon" v-if="item.icon" />
               <span>{{ item.title }}</span>
             </a>

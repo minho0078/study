@@ -12,10 +12,12 @@ import {
   Settings2,
   SquareTerminal,
 } from '@lucide/vue'
+import { ref } from 'vue'
 import { toast } from 'vue-sonner'
 import {
   AppSidebar,
   PageHeader,
+  trailKey,
   type BreadcrumbEntry,
   type NavItem,
   type NavProject,
@@ -90,10 +92,17 @@ const projects: NavProject[] = [
   { name: 'Travel', url: '#', icon: Map },
 ]
 
-const breadcrumbs: BreadcrumbEntry[] = [
-  { title: 'Building Your Application', href: '#' },
-  { title: 'Data Fetching' },
-]
+// 왼쪽 메뉴에서 선택한 경로가 그대로 브레드크럼이 됨 (처음엔 Playground > History)
+const breadcrumbs = ref<BreadcrumbEntry[]>([
+  { title: 'Playground', href: '#' },
+  { title: 'History', href: '#' },
+])
+// 사이드바의 활성 메뉴 표시용 키
+const activeMenu = ref(trailKey(breadcrumbs.value))
+
+function onMenuSelect(trail: BreadcrumbEntry[]) {
+  breadcrumbs.value = trail
+}
 
 function onProjectAction(action: NavProjectAction, project: NavProject) {
   toast(`${project.name}: ${action}`)
@@ -103,10 +112,12 @@ function onProjectAction(action: NavProjectAction, project: NavProject) {
 <template>
   <SidebarProvider>
     <AppSidebar
+      v-model:active="activeMenu"
       :teams="teams"
       :nav-main="navMain"
       :projects="projects"
       :user="user"
+      @select="onMenuSelect"
       @project-action="onProjectAction"
       @logout="toast('Log out')"
     />
