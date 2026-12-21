@@ -105,7 +105,7 @@ const currentTitle = computed(() => route.meta.title ?? '')
     <SidebarInset>
       <header class="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <SidebarTrigger class="-ml-1" />
-        <Separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4" />
+        <Separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
         <span class="text-sm font-medium">{{ currentTitle }}</span>
 
         <span v-if="auth.user" class="ml-auto text-sm">

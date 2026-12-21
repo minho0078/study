@@ -25,7 +25,7 @@ defineProps<{
   >
     <div class="flex items-center gap-2 px-4">
       <SidebarTrigger class="-ml-1" />
-      <Separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4" />
+      <Separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
       <Breadcrumb>
         <BreadcrumbList>
           <template v-for="(crumb, index) in breadcrumbs" :key="index">
