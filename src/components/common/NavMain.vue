@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
+import { ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   SidebarGroup,
@@ -11,10 +13,10 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar'
-import type { BreadcrumbEntry, NavItem, NavSubItem } from './types'
-import { trailKey } from './utils'
+import type { NavItem } from './types'
+import { useRouteActive } from './utils'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     items: NavItem[]
     label?: string
@@ -22,29 +24,24 @@ withDefaults(
   { label: 'Platform' },
 )
 
-const emit = defineEmits<{
-  /** 메뉴 클릭 시 선택된 경로 (예: [Playground, History]) */
-  select: [trail: BreadcrumbEntry[]]
-}>()
+const { route, isActive } = useRouteActive()
 
-// 현재 선택된 메뉴 키 (trailKey 형식). v-model:active 로 부모와 공유
-const active = defineModel<string>('active')
+const hasActiveChild = (item: NavItem) => !!item.items?.some((sub) => isActive(sub.to))
 
-function trailOf(item: NavItem, subItem?: NavSubItem): BreadcrumbEntry[] {
-  const trail: BreadcrumbEntry[] = [{ title: item.title, href: item.url }]
-  if (subItem) trail.push({ title: subItem.title, href: subItem.url })
-  return trail
-}
+// 그룹별 펼침 상태. 처음엔 isActive 이거나 현재 라우트를 포함한 그룹을 펼침
+const open = ref<Record<string, boolean>>(
+  Object.fromEntries(
+    props.items.map((item) => [item.title, !!item.isActive || hasActiveChild(item)]),
+  ),
+)
 
-function isActive(item: NavItem, subItem?: NavSubItem) {
-  return active.value === trailKey(trailOf(item, subItem))
-}
-
-function select(item: NavItem, subItem?: NavSubItem) {
-  const trail = trailOf(item, subItem)
-  active.value = trailKey(trail)
-  emit('select', trail)
-}
+// 뒤로 가기·브레드크럼 등으로 라우트가 바뀌면 해당 그룹을 펼쳐 활성 메뉴가 보이게 함
+watch(
+  () => route.path,
+  () => {
+    for (const item of props.items) if (hasActiveChild(item)) open.value[item.title] = true
+  },
+)
 </script>
 
 <template>
@@ -55,8 +52,8 @@ function select(item: NavItem, subItem?: NavSubItem) {
         <!-- 하위 메뉴가 있으면 접기/펼치기 -->
         <Collapsible
           v-if="item.items?.length"
+          v-model:open="open[item.title]"
           as-child
-          :default-open="item.isActive"
           class="group/collapsible"
         >
           <SidebarMenuItem>
@@ -72,10 +69,10 @@ function select(item: NavItem, subItem?: NavSubItem) {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem v-for="subItem in item.items" :key="subItem.title">
-                  <SidebarMenuSubButton as-child :is-active="isActive(item, subItem)">
-                    <a :href="subItem.url" @click="select(item, subItem)">
+                  <SidebarMenuSubButton as-child :is-active="isActive(subItem.to)">
+                    <RouterLink :to="subItem.to">
                       <span>{{ subItem.title }}</span>
-                    </a>
+                    </RouterLink>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
@@ -84,12 +81,12 @@ function select(item: NavItem, subItem?: NavSubItem) {
         </Collapsible>
 
         <!-- 하위 메뉴가 없으면 단일 링크 -->
-        <SidebarMenuItem v-else>
-          <SidebarMenuButton as-child :tooltip="item.title" :is-active="isActive(item)">
-            <a :href="item.url" @click="select(item)">
+        <SidebarMenuItem v-else-if="item.to">
+          <SidebarMenuButton as-child :tooltip="item.title" :is-active="isActive(item.to)">
+            <RouterLink :to="item.to">
               <component :is="item.icon" v-if="item.icon" />
               <span>{{ item.title }}</span>
-            </a>
+            </RouterLink>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </template>

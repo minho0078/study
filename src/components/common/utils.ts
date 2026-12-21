@@ -1,6 +1,13 @@
-import type { BreadcrumbEntry } from './types'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
-/** 메뉴 경로(브레드크럼)를 비교용 키로 변환: [Playground, History] → 'Playground/History' */
-export function trailKey(trail: BreadcrumbEntry[]): string {
-  return trail.map((t) => t.title).join('/')
+/** 메뉴 활성 표시용: 주어진 라우트가 현재 라우트와 같은지 확인 */
+export function useRouteActive() {
+  const route = useRoute()
+  const router = useRouter()
+
+  function isActive(to?: RouteLocationRaw) {
+    return !!to && router.resolve(to).path === route.path
+  }
+
+  return { route, isActive }
 }

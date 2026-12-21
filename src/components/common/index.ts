@@ -7,4 +7,3 @@ export { default as TeamSwitcher } from './TeamSwitcher.vue'
 export { default as UserAvatar } from './UserAvatar.vue'
 
 export type * from './types'
-export { trailKey } from './utils'

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 // import { setupGuards } from './guards'
+import { sidebarDemoRoutes } from './sidebarDemoRoutes'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -50,6 +51,8 @@ const router = createRouter({
       name: 'sidebar',
       component: () => import('@/views/SidebarPage.vue'),
       meta: { public: true },
+      redirect: { name: 'sidebar-playground-history' },
+      children: sidebarDemoRoutes,
     },
   ],
 })

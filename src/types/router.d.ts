@@ -11,5 +11,7 @@ declare module 'vue-router' {
     roles?: string[]
     /** 사이드바 메뉴 이름 (없으면 메뉴에 안 나옴) */
     title?: string
+    /** 브레드크럼에 표시할 이름 (없으면 브레드크럼에서 제외) */
+    breadcrumb?: string
   }
 }

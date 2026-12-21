@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Folder, Forward, MoreHorizontal, Trash2 } from '@lucide/vue'
+import { RouterLink } from 'vue-router'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,10 +17,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import type { BreadcrumbEntry, NavProject, NavProjectAction } from './types'
-import { trailKey } from './utils'
+import type { NavProject, NavProjectAction } from './types'
+import { useRouteActive } from './utils'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     projects: NavProject[]
     label?: string
@@ -32,24 +33,10 @@ const props = withDefaults(
 const emit = defineEmits<{
   action: [action: NavProjectAction, project: NavProject]
   more: []
-  /** 프로젝트 클릭 시 선택된 경로 (예: [Projects, Travel]) */
-  select: [trail: BreadcrumbEntry[]]
 }>()
 
-// 현재 선택된 메뉴 키 (trailKey 형식). v-model:active 로 부모와 공유
-const active = defineModel<string>('active')
-
 const { isMobile } = useSidebar()
-
-function trailOf(project: NavProject): BreadcrumbEntry[] {
-  return [{ title: props.label }, { title: project.name, href: project.url }]
-}
-
-function select(project: NavProject) {
-  const trail = trailOf(project)
-  active.value = trailKey(trail)
-  emit('select', trail)
-}
+const { isActive } = useRouteActive()
 </script>
 
 <template>
@@ -57,11 +44,11 @@ function select(project: NavProject) {
     <SidebarGroupLabel>{{ label }}</SidebarGroupLabel>
     <SidebarMenu>
       <SidebarMenuItem v-for="item in projects" :key="item.name">
-        <SidebarMenuButton as-child :is-active="active === trailKey(trailOf(item))">
-          <a :href="item.url" @click="select(item)">
+        <SidebarMenuButton as-child :is-active="isActive(item.to)">
+          <RouterLink :to="item.to">
             <component :is="item.icon" />
             <span>{{ item.name }}</span>
-          </a>
+          </RouterLink>
         </SidebarMenuButton>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>

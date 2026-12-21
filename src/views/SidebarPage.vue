@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // shadcn-vue sidebar 예제 (sidebar-07: 아이콘으로 접히는 사이드바)
+// 하위 화면은 router/sidebarDemoRoutes.ts 에 정의되어 있고, 브레드크럼·활성 메뉴는 현재 라우트 기준
 import {
   AudioWaveform,
   BookOpen,
@@ -12,13 +13,11 @@ import {
   Settings2,
   SquareTerminal,
 } from '@lucide/vue'
-import { ref } from 'vue'
+import { RouterView } from 'vue-router'
 import { toast } from 'vue-sonner'
 import {
   AppSidebar,
   PageHeader,
-  trailKey,
-  type BreadcrumbEntry,
   type NavItem,
   type NavProject,
   type NavProjectAction,
@@ -26,6 +25,7 @@ import {
   type Team,
 } from '@/components/common'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 
 // 샘플 데이터
 const user: SidebarUser = {
@@ -43,66 +43,56 @@ const teams: Team[] = [
 const navMain: NavItem[] = [
   {
     title: 'Playground',
-    url: '#',
     icon: SquareTerminal,
-    isActive: true,
     items: [
-      { title: 'History', url: '#' },
-      { title: 'Starred', url: '#' },
-      { title: 'Settings', url: '#' },
+      { title: 'History', to: { name: 'sidebar-playground-history' } },
+      { title: 'Starred', to: { name: 'sidebar-playground-starred' } },
+      { title: 'Settings', to: { name: 'sidebar-playground-settings' } },
     ],
   },
   {
     title: 'Models',
-    url: '#',
     icon: Bot,
     items: [
-      { title: 'Genesis', url: '#' },
-      { title: 'Explorer', url: '#' },
-      { title: 'Quantum', url: '#' },
+      { title: 'Genesis', to: { name: 'sidebar-models-genesis' } },
+      { title: 'Explorer', to: { name: 'sidebar-models-explorer' } },
+      { title: 'Quantum', to: { name: 'sidebar-models-quantum' } },
     ],
   },
   {
     title: 'Documentation',
-    url: '#',
     icon: BookOpen,
     items: [
-      { title: 'Introduction', url: '#' },
-      { title: 'Get Started', url: '#' },
-      { title: 'Tutorials', url: '#' },
-      { title: 'Changelog', url: '#' },
+      { title: 'Introduction', to: { name: 'sidebar-documentation-introduction' } },
+      { title: 'Get Started', to: { name: 'sidebar-documentation-get-started' } },
+      { title: 'Tutorials', to: { name: 'sidebar-documentation-tutorials' } },
+      { title: 'Changelog', to: { name: 'sidebar-documentation-changelog' } },
     ],
   },
   {
     title: 'Settings',
-    url: '#',
     icon: Settings2,
     items: [
-      { title: 'General', url: '#' },
-      { title: 'Team', url: '#' },
-      { title: 'Billing', url: '#' },
-      { title: 'Limits', url: '#' },
+      { title: 'General', to: { name: 'sidebar-settings-general' } },
+      { title: 'Team', to: { name: 'sidebar-settings-team' } },
+      { title: 'Billing', to: { name: 'sidebar-settings-billing' } },
+      { title: 'Limits', to: { name: 'sidebar-settings-limits' } },
     ],
   },
 ]
 
 const projects: NavProject[] = [
-  { name: 'Design Engineering', url: '#', icon: Frame },
-  { name: 'Sales & Marketing', url: '#', icon: PieChart },
-  { name: 'Travel', url: '#', icon: Map },
+  {
+    name: 'Design Engineering',
+    to: { name: 'sidebar-projects-design-engineering' },
+    icon: Frame,
+  },
+  { name: 'Sales & Marketing', to: { name: 'sidebar-projects-sales-marketing' }, icon: PieChart },
+  { name: 'Travel', to: { name: 'sidebar-projects-travel' }, icon: Map },
 ]
 
-// 왼쪽 메뉴에서 선택한 경로가 그대로 브레드크럼이 됨 (처음엔 Playground > History)
-const breadcrumbs = ref<BreadcrumbEntry[]>([
-  { title: 'Playground', href: '#' },
-  { title: 'History', href: '#' },
-])
-// 사이드바의 활성 메뉴 표시용 키
-const activeMenu = ref(trailKey(breadcrumbs.value))
-
-function onMenuSelect(trail: BreadcrumbEntry[]) {
-  breadcrumbs.value = trail
-}
+// 현재 라우트(route.matched)의 meta.breadcrumb 로 브레드크럼 생성
+const breadcrumbs = useBreadcrumbs()
 
 function onProjectAction(action: NavProjectAction, project: NavProject) {
   toast(`${project.name}: ${action}`)
@@ -112,25 +102,16 @@ function onProjectAction(action: NavProjectAction, project: NavProject) {
 <template>
   <SidebarProvider>
     <AppSidebar
-      v-model:active="activeMenu"
       :teams="teams"
       :nav-main="navMain"
       :projects="projects"
       :user="user"
-      @select="onMenuSelect"
       @project-action="onProjectAction"
       @logout="toast('Log out')"
     />
     <SidebarInset>
       <PageHeader :breadcrumbs="breadcrumbs" />
-      <div class="flex flex-1 flex-col gap-4 p-4 pt-0">
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-          <div class="bg-muted/50 aspect-video rounded-xl" />
-          <div class="bg-muted/50 aspect-video rounded-xl" />
-          <div class="bg-muted/50 aspect-video rounded-xl" />
-        </div>
-        <div class="bg-muted/50 min-h-[100vh] flex-1 rounded-xl md:min-h-min" />
-      </div>
+      <RouterView />
     </SidebarInset>
   </SidebarProvider>
 </template>

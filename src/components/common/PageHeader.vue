@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,6 +13,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar'
 import type { BreadcrumbEntry } from './types'
 
 // SidebarProvider 안에서 사용 (사이드바 토글 버튼 + 브레드크럼)
+// 라우트 기준 브레드크럼은 useBreadcrumbs() 결과를 그대로 넘기면 됨
 defineProps<{
   breadcrumbs: BreadcrumbEntry[]
 }>()
@@ -26,14 +28,18 @@ defineProps<{
       <Separator orientation="vertical" class="mr-2 data-[orientation=vertical]:h-4" />
       <Breadcrumb>
         <BreadcrumbList>
-          <template v-for="(crumb, index) in breadcrumbs" :key="crumb.title">
-            <!-- 마지막 항목 = 현재 페이지 -->
+          <template v-for="(crumb, index) in breadcrumbs" :key="index">
+            <!-- 마지막 항목 = 현재 페이지 (aria-current="page") -->
             <BreadcrumbItem v-if="index === breadcrumbs.length - 1">
               <BreadcrumbPage>{{ crumb.title }}</BreadcrumbPage>
             </BreadcrumbItem>
             <template v-else>
               <BreadcrumbItem class="hidden md:block">
-                <BreadcrumbLink :href="crumb.href ?? '#'">{{ crumb.title }}</BreadcrumbLink>
+                <!-- 이동할 화면이 있을 때만 링크 -->
+                <BreadcrumbLink v-if="crumb.to" as-child>
+                  <RouterLink :to="crumb.to">{{ crumb.title }}</RouterLink>
+                </BreadcrumbLink>
+                <span v-else>{{ crumb.title }}</span>
               </BreadcrumbItem>
               <BreadcrumbSeparator class="hidden md:block" />
             </template>
