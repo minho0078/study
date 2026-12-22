@@ -1,29 +1,29 @@
 # study
 
-This template should help get you started developing with Vue 3 in Vite.
+이 템플릿은 Vite 기반의 Vue 3 개발을 시작하는 데 도움을 줍니다.
 
-## Recommended IDE Setup
+## 권장 IDE 설정
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (Vetur는 비활성화합니다).
 
-## Recommended Browser Setup
+## 권장 브라우저 설정
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
+- Chromium 기반 브라우저 (Chrome, Edge, Brave 등):
   - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
+  - [Chrome DevTools에서 Custom Object Formatter 켜기](http://bit.ly/object-formatters)
 - Firefox:
   - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+  - [Firefox DevTools에서 Custom Object Formatter 켜기](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
 
-## Type Support for `.vue` Imports in TS
+## TypeScript에서 `.vue` 파일 import 타입 지원
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+TypeScript는 기본적으로 `.vue` 파일 import의 타입 정보를 처리하지 못하므로, 타입 검사에 `tsc` CLI 대신 `vue-tsc`를 사용합니다. 에디터에서는 TypeScript 언어 서비스가 `.vue` 타입을 인식하도록 [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar)가 필요합니다.
 
-## Customize configuration
+## 설정 변경
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+[Vite 설정 레퍼런스](https://vite.dev/config/)를 참고합니다.
 
-## Project Setup
+## 프로젝트 설정
 
 저장소를 처음 받았거나 다른 컴퓨터에서 설치할 때는 `npm install`이 아닌 `npm ci`를 사용합니다.
 
@@ -49,44 +49,44 @@ npx playwright install
 - **Node 버전 강제**: `.npmrc`의 `engine-strict=true` 때문에 Node.js가 `>=26.15.0 <27`이 아니면 설치가 실패합니다.
 - **lock 파일 불일치 오류**: `package.json`과 `package-lock.json`이 맞지 않으면 `npm ci`가 중단됩니다. 이때는 `npm install`로 lock 파일을 맞춘 뒤 커밋하고, 다른 컴퓨터에서 다시 `npm ci`를 실행합니다.
 
-### Compile and Hot-Reload for Development
+### 개발 서버 실행 (컴파일 및 Hot-Reload)
 
 ```sh
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+### 프로덕션 빌드 (타입 검사, 컴파일, 압축)
 
 ```sh
 npm run build
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+### [Vitest](https://vitest.dev/)로 단위 테스트 실행
 
 ```sh
 npm run test:unit
 ```
 
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
+### [Playwright](https://playwright.dev)로 E2E 테스트 실행
 
 ```sh
-# Install browsers for the first run
+# 처음 실행할 때 브라우저 설치
 npx playwright install
 
-# When testing on CI, must build the project first
+# CI에서 테스트할 때는 먼저 프로젝트를 빌드해야 함
 npm run build
 
-# Runs the end-to-end tests
+# E2E 테스트 실행
 npm run test:e2e
-# Runs the tests only on Chromium
+# Chromium에서만 테스트 실행
 npm run test:e2e -- --project=chromium
-# Runs the tests of a specific file
-npm run test:e2e -- tests/example.spec.ts
-# Runs the tests in debug mode
+# 특정 파일의 테스트만 실행
+npm run test:e2e -- e2e/vue.spec.ts
+# 디버그 모드로 테스트 실행
 npm run test:e2e -- --debug
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+### [ESLint](https://eslint.org/)로 린트 실행
 
 ```sh
 npm run lint
