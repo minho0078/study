@@ -51,7 +51,7 @@ const router = createRouter({
       name: 'sidebar',
       component: () => import('@/views/SidebarPage.vue'),
       meta: { public: true },
-      redirect: { name: 'sidebar-playground-history' },
+      redirect: { name: 'sidebar-zone1-platform1-1' },
       children: sidebarDemoRoutes,
     },
   ],

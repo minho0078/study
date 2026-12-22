@@ -13,5 +13,10 @@ declare module 'vue-router' {
     title?: string
     /** 브레드크럼에 표시할 이름 (없으면 브레드크럼에서 제외) */
     breadcrumb?: string
+    /**
+     * 브레드크럼을 눌렀을 때 같은 단계 메뉴로 함께 보여 줄 묶음 이름
+     * 같은 상위 라우트 아래에서 이 값이 같은 라우트끼리 목록에 나옴 (없으면 없는 것끼리)
+     */
+    breadcrumbScope?: string
   }
 }

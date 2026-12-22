@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// /sidebar/playground/history 전용 페이지 (사이드바 메뉴 → RouterView 연결 테스트용)
+// /sidebar/zone1/platform1/platform1-1 전용 페이지 (사이드바 메뉴 → RouterView 연결 테스트용)
 import { computed, ref } from 'vue'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -17,8 +17,8 @@ type RunStatus = 'success' | 'failed' | 'running'
 
 interface Run {
   id: string
-  prompt: string
-  model: string
+  query: string
+  database: string
   status: RunStatus
   createdAt: string
 }
@@ -26,37 +26,37 @@ interface Run {
 // 샘플 데이터
 const runs: Run[] = [
   {
-    id: 'RUN-1042',
-    prompt: '월간 매출 요약 보고서 작성',
-    model: 'Genesis',
+    id: 'Q-1042',
+    query: 'SELECT status, COUNT(*) FROM orders GROUP BY status',
+    database: 'project1',
     status: 'success',
     createdAt: '2026-12-21 14:32',
   },
   {
-    id: 'RUN-1041',
-    prompt: '고객 문의 분류',
-    model: 'Explorer',
+    id: 'Q-1041',
+    query: "UPDATE customers SET grade = 'VIP' WHERE total_spent > 1000000",
+    database: 'project2',
     status: 'running',
     createdAt: '2026-12-21 14:10',
   },
   {
-    id: 'RUN-1040',
-    prompt: '상품 설명 번역 (영어)',
-    model: 'Genesis',
+    id: 'Q-1040',
+    query: 'SELECT * FROM daily_sales WHERE sale_date >= CURRENT_DATE - 7',
+    database: 'project3',
     status: 'success',
     createdAt: '2026-12-21 11:47',
   },
   {
-    id: 'RUN-1039',
-    prompt: '재고 데이터 이상치 탐지',
-    model: 'Quantum',
+    id: 'Q-1039',
+    query: 'DELETE FROM order_items WHERE order_id NOT IN (SELECT id FROM orders)',
+    database: 'project1',
     status: 'failed',
     createdAt: '2026-12-20 17:05',
   },
   {
-    id: 'RUN-1038',
-    prompt: '회의록 요약',
-    model: 'Explorer',
+    id: 'Q-1038',
+    query: 'CREATE INDEX idx_customers_email ON customers (email)',
+    database: 'project2',
     status: 'success',
     createdAt: '2026-12-20 09:21',
   },
@@ -80,13 +80,13 @@ const summary = computed(() => [
   { title: '실패', value: runs.filter((r) => r.status === 'failed').length },
 ])
 
-// 프롬프트·모델·ID로 검색
+// 쿼리·데이터베이스·ID로 검색
 const keyword = ref('')
 const filteredRuns = computed(() => {
   const q = keyword.value.trim().toLowerCase()
   if (!q) return runs
   return runs.filter((r) =>
-    [r.id, r.prompt, r.model].some((field) => field.toLowerCase().includes(q)),
+    [r.id, r.query, r.database].some((field) => field.toLowerCase().includes(q)),
   )
 })
 </script>
@@ -94,8 +94,8 @@ const filteredRuns = computed(() => {
 <template>
   <div class="flex flex-1 flex-col gap-4 p-4 pt-0">
     <div>
-      <h1 class="text-lg font-semibold">실행 기록</h1>
-      <p class="text-muted-foreground text-sm">Playground에서 실행한 프롬프트 기록입니다.</p>
+      <h1 class="text-lg font-semibold">쿼리 실행 기록</h1>
+      <p class="text-muted-foreground text-sm">platform1에서 실행한 쿼리 기록입니다.</p>
     </div>
 
     <div class="grid gap-4 md:grid-cols-3">
@@ -107,15 +107,15 @@ const filteredRuns = computed(() => {
       </Card>
     </div>
 
-    <Input v-model="keyword" placeholder="ID · 프롬프트 · 모델 검색" class="max-w-sm" />
+    <Input v-model="keyword" placeholder="ID · 쿼리 · 데이터베이스 검색" class="max-w-sm" />
 
     <div class="rounded-xl border">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead class="w-28">ID</TableHead>
-            <TableHead>프롬프트</TableHead>
-            <TableHead class="w-28">모델</TableHead>
+            <TableHead>쿼리</TableHead>
+            <TableHead class="w-32">데이터베이스</TableHead>
             <TableHead class="w-24">상태</TableHead>
             <TableHead class="w-40 text-right">실행 시각</TableHead>
           </TableRow>
@@ -123,8 +123,10 @@ const filteredRuns = computed(() => {
         <TableBody>
           <TableRow v-for="run in filteredRuns" :key="run.id">
             <TableCell class="font-medium">{{ run.id }}</TableCell>
-            <TableCell>{{ run.prompt }}</TableCell>
-            <TableCell>{{ run.model }}</TableCell>
+            <TableCell class="font-mono text-xs whitespace-normal break-words">{{
+              run.query
+            }}</TableCell>
+            <TableCell>{{ run.database }}</TableCell>
             <TableCell>
               <span
                 class="rounded-md px-2 py-0.5 text-xs font-medium"

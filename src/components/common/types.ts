@@ -35,11 +35,17 @@ export interface SidebarUser {
   avatar?: string
 }
 
-/** 사이드바 상단 zone 전환 항목 */
+/**
+ * 사이드바 상단 zone 전환 항목
+ * navMain · projects 를 지정하면 이 zone 을 선택했을 때 사이드바 메뉴가 그 목록으로 바뀜
+ * (생략하면 AppSidebar 에 넘긴 navMain · projects 를 그대로 사용)
+ */
 export interface Zone {
   name: string
   logo: Component
   plan: string
+  navMain?: NavItem[]
+  projects?: NavProject[]
 }
 
 /** 페이지 헤더 브레드크럼 항목 (마지막 항목은 현재 페이지) */
@@ -47,4 +53,14 @@ export interface BreadcrumbEntry {
   title: string
   /** 이동할 라우트. 없으면 링크가 아닌 텍스트로 표시 (화면이 없는 그룹 등) */
   to?: RouteLocationRaw
+  /** 같은 단계의 메뉴 목록 (2개 이상이면 브레드크럼을 눌러 목록을 펼침) */
+  siblings?: BreadcrumbSibling[]
+}
+
+/** 브레드크럼 항목과 같은 단계의 메뉴 */
+export interface BreadcrumbSibling {
+  title: string
+  to: RouteLocationRaw
+  /** 현재 브레드크럼 항목인지 여부 */
+  active: boolean
 }
