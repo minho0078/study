@@ -100,6 +100,102 @@ npm run lint
 
 ---
 
+## 현재 설치 패키지 요약 (`init` 브랜치 기준)
+
+> **기준일**: 2026-12-22 · `init` 브랜치의 `package.json` / `package-lock.json` / `node_modules` 기준  
+> **실행 환경**: Node.js `26.15.0`, npm `11.21.3` (`engines.node`: `>=26.15.0 <27`)  
+> **구성**: `dependencies` 18개 + `devDependencies` 28개 = 직접 설치 46개 (하위 의존성 포함 설치 547개, 앱 의존성 트리 248개)
+
+### dependencies (18개, 앱 번들에 포함)
+
+| 패키지 | 범위 | 설치 | 용도 | 라이선스 | 호환 조건 (peer / engines) |
+| --- | --- | --- | --- | --- | --- |
+| `vue` | `^3.5.47` | 3.5.48 | 프론트 프레임워크 | MIT | `typescript *` |
+| `vue-router` | `^5.7.6` | 5.7.6 | 라우팅 | MIT | `vue ^3.5.34`, `pinia ^3.0.4 \|\| ^4.0.2`, `vite ^7.3 \|\| ^8` |
+| `pinia` | `^4.1.0` | 4.1.1 | 상태 관리 | MIT | `vue ^3.5.11`, `typescript >=5.6.0` |
+| `axios` | `^1.22.0` | 1.22.0 | HTTP 클라이언트 | MIT | - |
+| `@tanstack/vue-query` | `^5.108.9` | 5.108.9 | 서버 상태 관리 | MIT | `vue ^2.6 \|\| ^3.3` |
+| `@tanstack/vue-form` | `^1.33.6` | 1.33.6 | 폼 관리 | MIT | `vue ^3.4.0` |
+| `zod` | `^4.6.7` | 4.6.7 | 스키마 유효성 검사 | MIT | - |
+| `@tanstack/vue-table` | `^9.3.1` | 9.3.1 | 데이터 테이블 | MIT | `vue >=3.2`, `node >=20` |
+| `@tanstack/vue-virtual` | `^3.14.4` | 3.14.4 | 가상 스크롤 | MIT | `vue ^2.7 \|\| ^3.0` |
+| `@unovis/vue` | `^1.9.0` | 1.9.0 | 차트 (Vue 래퍼) | Apache-2.0 | `@unovis/ts 1.9.0` (고정), `vue ^3` |
+| `@unovis/ts` | `^1.9.0` | 1.9.0 | 차트 엔진 | Apache-2.0 | - |
+| `vue-sonner` | `^2.1.0` | 2.1.0 | 토스트 알림 | MIT | Nuxt 관련 peer만 선언 (선택, Vite 환경 무관) |
+| `reka-ui` | `^2.12.0` | 2.12.0 | headless UI (shadcn-vue 기반) | MIT | `vue >=3.5.22` |
+| `@lucide/vue` | `^1.94.0` | 1.94.0 | 아이콘 | ISC | `vue >=3.0.1` |
+| `class-variance-authority` | `^0.7.1` | 0.7.1 | 컴포넌트 variant 클래스 | Apache-2.0 | - |
+| `cn` | `^0.5.2` | 0.5.2 | Tailwind 클래스 병합 | MIT | `node >=22` |
+| `@vueuse/core` | `^14.4.0` | 14.4.0 | Composition 유틸 | MIT | `vue ^3.5.0` |
+| `@internationalized/date` | `^3.12.4` | 3.12.4 | 날짜 처리 (DatePicker) | Apache-2.0 | - |
+
+### devDependencies (28개, 개발·빌드·테스트 전용)
+
+| 분류 | 패키지 | 범위 | 설치 | 라이선스 | 호환 조건 (peer / engines) |
+| --- | --- | --- | --- | --- | --- |
+| 언어 | `typescript` | `~6.0.0` | 6.0.3 | Apache-2.0 | `node >=14.17` |
+| 빌드 | `vite` | `^8.4.2` | 8.4.4 | MIT | `node ^20.19 \|\| >=22.12` |
+| 빌드 | `@vitejs/plugin-vue` | `^6.1.1` | 6.1.2 | MIT | `vite ^5~^8`, `vue ^3.2.25` |
+| 빌드 | `vite-plugin-vue-devtools` | `^8.2.1` | 8.2.1 | MIT | `vite ^6~^8` |
+| 스타일 | `tailwindcss` | `^4.3.5` | 4.3.5 | MIT | - |
+| 스타일 | `@tailwindcss/vite` | `^4.3.5` | 4.3.5 | MIT | `vite ^5.2~^8` |
+| 스타일 | `tw-animate-css` | `^1.5.0` | 1.5.0 | MIT | - |
+| 타입 체크 | `vue-tsc` | `^3.4.1` | 3.4.3 | MIT | `typescript >=5.0.0` |
+| 타입 체크 | `@vue/tsconfig` | `^0.9.1` | 0.9.1 | MIT | `typescript >=5.8`, `vue ^3.4.0` |
+| 타입 체크 | `@tsconfig/node26` | `^26.0.2` | 26.0.2 | MIT | - |
+| 타입 체크 | `@types/node` | `^26.6.11` | 26.6.12 | MIT | - |
+| 타입 체크 | `@types/jsdom` | `^30.0.0` | 30.0.0 | MIT | - |
+| 린트 | `eslint` | `^10.16.0` | 10.17.0 | MIT | `jiti *`, `node ^20.19 \|\| ^22.13 \|\| >=24` |
+| 린트 | `eslint-plugin-vue` | `~10.13.0` | 10.13.0 | MIT | `eslint ^8.57~^10`, `vue-eslint-parser ^10.4.2` |
+| 린트 | `vue-eslint-parser` | `^10.5.1` | 10.5.1 | MIT | `eslint ^8.57~^10` |
+| 린트 | `@vue/eslint-config-typescript` | `^14.9.0` | 14.9.0 | MIT | `eslint ^9.10 \|\| ^10`, `typescript >=4.8.4` |
+| 린트 | `@vitest/eslint-plugin` | `^1.6.28` | 1.6.28 | MIT | `typescript >=6.0.0`, `eslint >=8.57`, `node >=22` |
+| 린트 | `eslint-plugin-playwright` | `^2.12.2` | 2.12.3 | MIT | `eslint >=8.40.0` |
+| 린트 | `oxlint` | `~1.97.0` | 1.97.0 | MIT | `node ^20.19 \|\| >=22.12` |
+| 린트 | `eslint-plugin-oxlint` | `~1.97.0` | 1.97.0 | MIT | `oxlint ~1.97.0` (같은 버전대) |
+| 린트 | `jiti` | `^2.7.0` | 2.7.0 | MIT | - (ESLint TS 설정 파일 로더) |
+| 포맷 | `prettier` | `3.10.2` (고정) | 3.10.2 | MIT | `node >=14` |
+| 포맷 | `eslint-config-prettier` | `^10.2.0` | 10.2.0 | MIT | `eslint >=7.0.0` |
+| 단위 테스트 | `vitest` | `^5.1.2` | 5.1.2 | MIT | `vite ^6.4~^8`, `node ^22.12 \|\| ^24 \|\| >=26` |
+| 단위 테스트 | `@vue/test-utils` | `^2.6.0` | 2.6.0 | MIT | `vue 3.x` |
+| 단위 테스트 | `jsdom` | `^31.0.1` | 31.3.0 | MIT | `node ^22.22.2 \|\| ^24.15 \|\| >=26` |
+| E2E 테스트 | `@playwright/test` | `^1.65.2` | 1.66.1 | Apache-2.0 | `node >=20` |
+| 스크립트 | `npm-run-all2` | `^9.1.0` | 9.1.0 | MIT | `node ^22.22.2 \|\| ^24.15 \|\| >=26`, `npm >=10` |
+
+### 호환성 요약
+
+- **의존성 트리**: `npm ls --all` 결과 `invalid` / `ERESOLVE` / 필수 peer 누락 0건 (표시되는 `UNMET OPTIONAL DEPENDENCY`는 다른 OS용 네이티브 바이너리로 정상)
+- **Node.js**: 가장 엄격한 조건은 `jsdom` · `npm-run-all2`의 `>=26` 계열과 `vitest`이며, `engines`의 `>=26.15.0 <27`이 모든 패키지 조건을 만족
+- **TypeScript `6.0.3`**: `@vitest/eslint-plugin` (`>=6.0.0`)과 `typescript-eslint` (`<6.1.0`) 사이 유일한 교집합이므로 `~6.0.0` 유지
+- **Vite 8**: `@vitejs/plugin-vue`, `@tailwindcss/vite`, `vite-plugin-vue-devtools`, `vitest`, `vue-router` 모두 `^8` 지원
+- **Vue `3.5.48`**: 최소 요구가 가장 높은 `vue-router` (`^3.5.34`)와 `reka-ui` (`>=3.5.22`) 충족
+- **함께 업그레이드할 묶음**: `@unovis/vue` + `@unovis/ts` (같은 버전 고정), `oxlint` + `eslint-plugin-oxlint` (`~1.97.0`)
+
+### 라이선스 요약
+
+직접 설치 46개는 모두 **허용형 라이선스**(MIT 39 · Apache-2.0 6 · ISC 1)이며, 하위 의존성을 포함한 547개 중 **GPL / LGPL / AGPL은 0건**입니다.
+
+| 라이선스 | 전체 (547) | 앱 의존성 트리 (248) |
+| --- | ---: | ---: |
+| MIT | 422 | 183 |
+| ISC | 60 | 39 |
+| Apache-2.0 | 26 | 8 |
+| BSD-2-Clause / BSD-3-Clause / 0BSD | 25 | 14 |
+| BlueOak-1.0.0 | 9 | 0 |
+| `(MIT OR Apache-2.0)` | 1 | 1 |
+| CC-BY-4.0 | 1 | 0 |
+| MPL-2.0 | 2 | 2 |
+| EPL-2.0 | 1 | 1 |
+| GPL / LGPL / AGPL | 0 | 0 |
+
+- **주의 대상 (약한 카피레프트)**
+  - `lightningcss` (MPL-2.0): `vue-router`의 peer인 `vite`를 통해 앱 트리에 잡히지만 빌드 시 CSS 처리 도구로, `dist/` 결과물에는 포함되지 않음
+  - `elkjs` (EPL-2.0): `@unovis/ts`의 Graph 배치용 의존성으로, Graph 컴포넌트를 쓰지 않으면 번들에 포함되지 않음
+- **재검사**: 패키지를 추가·변경한 뒤 `npm run license:check`로 GPL 계열 유입 여부를 확인합니다.
+- 라이선스 판단은 법적 자문이 아니며, 외부 배포 시 법무 확인을 받습니다.
+
+---
+
 ## npm 패키지 48개와 설치 단계
 
 - **범위**: `package.json`에 기록되는 버전 범위
