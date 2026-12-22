@@ -6,7 +6,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarRail,
   type SidebarProps,
   useSidebar,
 } from '@/components/ui/sidebar'
@@ -116,6 +115,5 @@ watch(
         <NavUser v-if="user" :user="user" @logout="emit('logout')" />
       </slot>
     </SidebarFooter>
-    <SidebarRail />
   </Sidebar>
 </template>
