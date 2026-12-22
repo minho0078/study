@@ -543,7 +543,7 @@ npx playwright install
 
 | 명령 | 하는 일 | 정상 결과 |
 | --- | --- | --- |
-| `npm run dev` | 개발 서버 실행 | `VITE v8.4.4 ready`, `http://localhost:5173`에서 `"You did it!"` 표시 |
+| `npm run dev` | 개발 서버 실행 | `VITE v8.4.4 ready`, `http://localhost:3000`에서 `"You did it!"` 표시 |
 | `npm run type-check` | `vue-tsc` 타입 검사 | 오류 출력 없이 종료 |
 | `npm run lint` | Oxlint, ESLint 순서로 검사 및 자동 수정 | 오류 0건 |
 | `npm run format` | Prettier로 `src/` 포맷 | `shadcn-vue` 컴포넌트 포함 정리 완료 |
