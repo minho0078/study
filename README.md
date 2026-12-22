@@ -1,4 +1,4 @@
-# study
+# portal
 
 이 템플릿은 Vite 기반의 Vue 3 개발을 시작하는 데 도움을 줍니다.
 
@@ -94,7 +94,7 @@ npm run lint
 
 ---
 
-# 스터디 페이지 프론트엔드 기술 스택 최종 버전
+# 포탈 페이지 프론트엔드 기술 스택 최종 버전
 
 > **기준일**: 2026-12-19 npm 레지스트리 기준 · **Vue 3 + Vite + shadcn-vue**  
 > **검증 결과**: `peerDependencies` / `engines` 충돌 0건 · deprecated 권장 패키지 0건 · GPL 계열 라이선스 0건 · 빌드/린트/테스트 모두 통과
@@ -321,7 +321,7 @@ deprecated 표시된 권장 패키지는 없습니다.
 | GPL, LGPL, AGPL | 강한 카피레프트 | 0 | 0 | |
 
 - **`lightningcss` (MPL-2.0)**: Vite와 `@tailwindcss/vite`가 빌드 시 CSS를 처리하는 도구로 `dist/` 결과물에는 포함되지 않습니다. `lightningcss` 파일 자체를 수정·배포할 때만 수정본 공개 의무가 발생합니다.
-- **`elkjs` (EPL-2.0)**: `@unovis/ts`가 Graph(노드·연결선) 배치에 사용하는 라이브러리입니다. Unovis의 Graph 컴포넌트를 사용하지 않으면 번들에 포함되지 않으며, 스터디 페이지에서는 Graph 차트를 쓰지 않는 것을 권장합니다.
+- **`elkjs` (EPL-2.0)**: `@unovis/ts`가 Graph(노드·연결선) 배치에 사용하는 라이브러리입니다. Unovis의 Graph 컴포넌트를 사용하지 않으면 번들에 포함되지 않으며, 포탈 페이지에서는 Graph 차트를 쓰지 않는 것을 권장합니다.
 - 라이선스 판단은 법적 자문이 아니며, 외부 배포나 고객 납품 시 법무 담당자 확인을 받습니다.
 
 ### 라이선스 검사 자동화
@@ -356,7 +356,7 @@ deprecated 표시된 권장 패키지는 없습니다.
 ## 설치 가이드 (0~12단계)
 
 > 순서를 바꾸거나 단계를 건너뛰면 패키지 버전이 달라질 수 있으므로 순서대로 실행합니다.  
-> 아래 프로젝트명 예시는 현재 프로젝트 기준(`study`, 문서 원문 예시 `admin-frontend`)입니다.
+> 아래 프로젝트명 예시는 현재 프로젝트 기준(`portal`, 문서 원문 예시 `admin-frontend`)입니다.
 
 ### 0단계. 사전 준비: Node.js와 npm 버전 확인
 
@@ -372,15 +372,15 @@ npm -v
 
 - **bash / cmd**:
   ```sh
-  npm create vue@3.20261210.1 -- --ts --router --pinia --vitest --playwright --eslint --prettier --bare study
+  npm create vue@3.20261210.1 -- --ts --router --pinia --vitest --playwright --eslint --prettier --bare portal
   ```
 - **Windows PowerShell** (`--`를 따옴표로 감쌈):
   ```powershell
-  npm create vue@3.20261210.1 '--' --ts --router --pinia --vitest --playwright --eslint --prettier --bare study
+  npm create vue@3.20261210.1 '--' --ts --router --pinia --vitest --playwright --eslint --prettier --bare portal
   ```
 - 기본 패키지 설치:
   ```sh
-  cd study
+  cd portal
   npm install
   ```
 

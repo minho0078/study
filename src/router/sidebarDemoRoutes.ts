@@ -47,7 +47,7 @@ export const sidebarDemoRoutes: RouteRecordRaw[] = [
   ]),
   group('settings', 'Settings', [
     ['general', 'General'],
-    ['team', 'Team'],
+    ['zone', 'Zone'],
     ['billing', 'Billing'],
     ['limits', 'Limits'],
   ]),

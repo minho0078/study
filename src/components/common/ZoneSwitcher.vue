@@ -15,29 +15,29 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import type { Team } from './types'
+import type { Zone } from './types'
 
 const props = withDefaults(
   defineProps<{
-    teams: Team[]
+    zones: Zone[]
     label?: string
   }>(),
-  { label: 'Teams' },
+  { label: 'Zones' },
 )
 
 const emit = defineEmits<{
   add: []
 }>()
 
-// v-model:active-team 으로 선택된 팀을 부모와 공유 (지정하지 않으면 첫 번째 팀)
-const activeTeam = defineModel<Team>('activeTeam')
-if (!activeTeam.value) activeTeam.value = props.teams[0]
+// v-model:active-zone 으로 선택된 zone을 부모와 공유 (지정하지 않으면 첫 번째 zone)
+const activeZone = defineModel<Zone>('activeZone')
+if (!activeZone.value) activeZone.value = props.zones[0]
 
 const { isMobile } = useSidebar()
 </script>
 
 <template>
-  <SidebarMenu v-if="activeTeam">
+  <SidebarMenu v-if="activeZone">
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
@@ -48,11 +48,11 @@ const { isMobile } = useSidebar()
             <div
               class="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg"
             >
-              <component :is="activeTeam.logo" class="size-4" />
+              <component :is="activeZone.logo" class="size-4" />
             </div>
             <div class="grid flex-1 text-left text-sm leading-tight">
-              <span class="truncate font-medium">{{ activeTeam.name }}</span>
-              <span class="truncate text-xs">{{ activeTeam.plan }}</span>
+              <span class="truncate font-medium">{{ activeZone.name }}</span>
+              <span class="truncate text-xs">{{ activeZone.plan }}</span>
             </div>
             <ChevronsUpDown class="ml-auto" />
           </SidebarMenuButton>
@@ -65,15 +65,15 @@ const { isMobile } = useSidebar()
         >
           <DropdownMenuLabel class="text-muted-foreground text-xs">{{ label }}</DropdownMenuLabel>
           <DropdownMenuItem
-            v-for="(team, index) in teams"
-            :key="team.name"
+            v-for="(zone, index) in zones"
+            :key="zone.name"
             class="gap-2 p-2"
-            @select="activeTeam = team"
+            @select="activeZone = zone"
           >
             <div class="flex size-6 items-center justify-center rounded-sm border">
-              <component :is="team.logo" class="size-3.5 shrink-0" />
+              <component :is="zone.logo" class="size-3.5 shrink-0" />
             </div>
-            {{ team.name }}
+            {{ zone.name }}
             <DropdownMenuShortcut>⌘{{ index + 1 }}</DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -81,7 +81,7 @@ const { isMobile } = useSidebar()
             <div class="flex size-6 items-center justify-center rounded-md border bg-transparent">
               <Plus class="size-4" />
             </div>
-            <div class="text-muted-foreground font-medium">Add team</div>
+            <div class="text-muted-foreground font-medium">Add zone</div>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

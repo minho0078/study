@@ -13,15 +13,15 @@ import {
 import NavMain from './NavMain.vue'
 import NavProjects from './NavProjects.vue'
 import NavUser from './NavUser.vue'
-import TeamSwitcher from './TeamSwitcher.vue'
-import type { NavItem, NavProject, NavProjectAction, SidebarUser, Team } from './types'
+import ZoneSwitcher from './ZoneSwitcher.vue'
+import type { NavItem, NavProject, NavProjectAction, SidebarUser, Zone } from './types'
 
-// 데이터만 넘기면 팀 전환 · 메인 메뉴 · 프로젝트 · 사용자 메뉴가 구성되는 사이드바
+// 데이터만 넘기면 zone 전환 · 메인 메뉴 · 프로젝트 · 사용자 메뉴가 구성되는 사이드바
 // 각 영역은 slot(header / content / footer)으로 통째로 교체할 수 있음
 const props = withDefaults(
   defineProps<
     SidebarProps & {
-      teams?: Team[]
+      zones?: Zone[]
       navMain?: NavItem[]
       navMainLabel?: string
       projects?: NavProject[]
@@ -56,9 +56,9 @@ watch(
     :collapsible="props.collapsible"
     :class="props.class"
   >
-    <SidebarHeader v-if="$slots.header || teams?.length">
+    <SidebarHeader v-if="$slots.header || zones?.length">
       <slot name="header">
-        <TeamSwitcher v-if="teams?.length" :teams="teams" />
+        <ZoneSwitcher v-if="zones?.length" :zones="zones" />
       </slot>
     </SidebarHeader>
     <SidebarContent>

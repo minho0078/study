@@ -35,8 +35,8 @@ export interface SidebarUser {
   avatar?: string
 }
 
-/** 사이드바 상단 팀 전환 항목 */
-export interface Team {
+/** 사이드바 상단 zone 전환 항목 */
+export interface Zone {
   name: string
   logo: Component
   plan: string

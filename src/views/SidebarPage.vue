@@ -22,7 +22,7 @@ import {
   type NavProject,
   type NavProjectAction,
   type SidebarUser,
-  type Team,
+  type Zone,
 } from '@/components/common'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
@@ -34,7 +34,7 @@ const user: SidebarUser = {
   avatar: '/avatars/shadcn.jpg',
 }
 
-const teams: Team[] = [
+const zones: Zone[] = [
   { name: 'Acme Inc', logo: GalleryVerticalEnd, plan: 'Enterprise' },
   { name: 'Acme Corp.', logo: AudioWaveform, plan: 'Startup' },
   { name: 'Evil Corp.', logo: Command, plan: 'Free' },
@@ -74,7 +74,7 @@ const navMain: NavItem[] = [
     icon: Settings2,
     items: [
       { title: 'General', to: { name: 'sidebar-settings-general' } },
-      { title: 'Team', to: { name: 'sidebar-settings-team' } },
+      { title: 'Zone', to: { name: 'sidebar-settings-zone' } },
       { title: 'Billing', to: { name: 'sidebar-settings-billing' } },
       { title: 'Limits', to: { name: 'sidebar-settings-limits' } },
     ],
@@ -102,7 +102,7 @@ function onProjectAction(action: NavProjectAction, project: NavProject) {
 <template>
   <SidebarProvider>
     <AppSidebar
-      :teams="teams"
+      :zones="zones"
       :nav-main="navMain"
       :projects="projects"
       :user="user"
