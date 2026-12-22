@@ -25,9 +25,29 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 
 ## Project Setup
 
+저장소를 처음 받았거나 다른 컴퓨터에서 설치할 때는 `npm install`이 아닌 `npm ci`를 사용합니다.
+
 ```sh
-npm install
+# Node.js 버전 확인 (>=26.15.0 <27 필요)
+node -v
+
+# package-lock.json에 기록된 버전 그대로 설치
+npm ci
+
+# Playwright 브라우저 설치 (node_modules에 포함되지 않으므로 컴퓨터마다 1회)
+npx playwright install
 ```
+
+### `npm ci`와 `npm install` 사용 기준
+
+| 상황 | 명령 | 이유 |
+| --- | --- | --- |
+| 저장소를 받은 뒤 설치, CI 빌드 | `npm ci` | `package-lock.json`에 적힌 버전 그대로 설치하고 lock 파일을 수정하지 않음 (기존 `node_modules`는 삭제 후 재설치) |
+| 패키지 추가·변경·삭제 | `npm install <패키지>` / `npm uninstall <패키지>` | `package.json`과 `package-lock.json`을 갱신하며, 두 파일을 함께 커밋 |
+
+- **`npm install`을 쓰면 안 되는 이유**: `^`, `~` 범위 안에서 더 새로운 버전을 받아 lock 파일이 바뀔 수 있어, 컴퓨터마다 설치 버전이 달라질 수 있습니다.
+- **Node 버전 강제**: `.npmrc`의 `engine-strict=true` 때문에 Node.js가 `>=26.15.0 <27`이 아니면 설치가 실패합니다.
+- **lock 파일 불일치 오류**: `package.json`과 `package-lock.json`이 맞지 않으면 `npm ci`가 중단됩니다. 이때는 `npm install`로 lock 파일을 맞춘 뒤 커밋하고, 다른 컴퓨터에서 다시 `npm ci`를 실행합니다.
 
 ### Compile and Hot-Reload for Development
 
