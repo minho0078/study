@@ -1,6 +1,22 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const API = '**/api/permission-requests'
+
+const target = (page: Page) => page.getByRole('combobox', { name: '대상 데이터' })
+const treeItem = (page: Page, name: string) =>
+  page.getByRole('tree', { name: '데이터 목록' }).getByRole('treeitem', { name, exact: true })
+const ORDERS_PATH = 'zone1 / platform1 / commerce / sales / orders'
+
+/** 화살표로 트리를 펼쳐 orders 테이블을 선택 */
+async function selectOrders(page: Page) {
+  await target(page).click()
+  // 최상위(zone1)는 처음부터 펼쳐져 있음
+  for (const name of ['platform1', 'commerce', 'sales']) {
+    await treeItem(page, name).first().locator('[data-tree-arrow]').click()
+  }
+  await treeItem(page, 'orders').click()
+  await expect(page.getByRole('tree')).toBeHidden()
+}
 
 test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', async ({ page }) => {
   let requests = 0
@@ -10,7 +26,7 @@ test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', a
   })
   await page.goto('/data/permission-request')
   await page.getByRole('button', { name: '신청', exact: true }).click()
-  await expect(page.getByText('대상 데이터를 입력해 주세요.')).toBeVisible()
+  await expect(page.getByText('대상 데이터를 선택해 주세요.')).toBeVisible()
   await expect(page.getByText('종료일을 선택해 주세요.')).toBeVisible()
   await expect(page.getByText('신청 사유를 입력해 주세요.')).toBeVisible()
 
@@ -23,7 +39,7 @@ test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', a
 test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) => {
   await page.route(API, (route) => route.fulfill({ status: 201 }))
   await page.goto('/data/permission-request')
-  await page.getByLabel('대상 데이터').fill('sales.orders')
+  await selectOrders(page)
   await page.getByRole('radio', { name: '수정' }).check()
   await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
@@ -32,23 +48,51 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   const request = page.waitForRequest(API)
   await page.getByRole('button', { name: '신청', exact: true }).click()
   expect((await request).postDataJSON()).toEqual({
-    target: 'sales.orders',
+    target: 'zone1.platform1.commerce.sales.orders',
     type: 'write',
     startDate: '2099-01-01',
     endDate: '2099-01-31',
     reason: '매출 분석',
   })
   await expect(page.getByText('권한을 신청했습니다.')).toBeVisible()
-  await expect(page.getByLabel('대상 데이터')).toHaveValue('')
+  await expect(target(page)).toContainText('데이터를 선택하세요')
 })
 
 test('신청에 실패하면 오류가 보이고 입력이 유지된다', async ({ page }) => {
   await page.route(API, (route) => route.fulfill({ status: 500 }))
   await page.goto('/data/permission-request')
-  await page.getByLabel('대상 데이터').fill('sales.orders')
+  await selectOrders(page)
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
   await page.getByRole('button', { name: '신청', exact: true }).click()
   await expect(page.getByText('신청하지 못했습니다.')).toBeVisible()
-  await expect(page.getByLabel('대상 데이터')).toHaveValue('sales.orders')
+  await expect(target(page)).toContainText(ORDERS_PATH)
+})
+
+test('이름으로 찾아 키보드만으로 대상 데이터를 고를 수 있다', async ({ page }) => {
+  await page.goto('/data/permission-request')
+  await target(page).focus()
+  await page.keyboard.press('Enter')
+
+  // 열면 검색창에 초점이 있고, 찾은 항목까지 펼쳐짐
+  const filter = page.getByRole('textbox', { name: '데이터 이름으로 찾기' })
+  await expect(filter).toBeFocused()
+  await filter.fill('없는 이름')
+  await expect(page.getByText('찾는 데이터가 없습니다.')).toBeVisible()
+  await filter.fill('ORDERS')
+  await expect(treeItem(page, 'orders')).toBeVisible()
+  await expect(treeItem(page, 'zone2')).toHaveCount(0)
+
+  for (const key of ['ArrowDown', 'End', 'Enter']) await page.keyboard.press(key)
+  await expect(target(page)).toContainText(ORDERS_PATH)
+  await expect(target(page)).toBeFocused()
+  // 고르기만 하고 신청은 하지 않음
+  await expect(page.getByText('종료일을 선택해 주세요.')).toBeHidden()
+
+  // 다시 열면 선택한 항목이 보이고, Esc로 닫으면 선택이 유지됨
+  await page.keyboard.press('Enter')
+  await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tree')).toBeHidden()
+  await expect(target(page)).toContainText(ORDERS_PATH)
 })

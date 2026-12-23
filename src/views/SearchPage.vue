@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { searchApi, type SearchNode } from '@/api/search'
+import { findNodePath, searchApi, type SearchNode } from '@/api/search'
 import { PageHeader, SearchForm, SearchTree, type BreadcrumbEntry } from '@/components/common'
 import {
   Sidebar,
@@ -43,17 +43,7 @@ const { data, error, isFetching } = useQuery({
 
 const tree = computed(() => data.value?.tree ?? [])
 
-/** 최상위 항목부터 id 항목까지의 경로 (없으면 빈 배열) */
-function findPath(nodes: SearchNode[], id: string): SearchNode[] {
-  for (const node of nodes) {
-    if (node.id === id) return [node]
-    const path = findPath(node.children ?? [], id)
-    if (path.length) return [node, ...path]
-  }
-  return []
-}
-
-const selectedPath = computed(() => findPath(tree.value, nodeId.value))
+const selectedPath = computed(() => findNodePath(tree.value, nodeId.value))
 const selected = computed(() => selectedPath.value.at(-1))
 
 // 본문 목록: 선택한 항목의 하위 항목 (선택 전에는 최상위 항목)

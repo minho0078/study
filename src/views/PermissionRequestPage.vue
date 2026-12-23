@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useMutation } from '@tanstack/vue-query'
+import { useMutation, useQuery } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { permissionRequestApi } from '@/api/permissionRequests'
+import { searchApi } from '@/api/search'
+import { DataTreeSelect } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -22,7 +24,7 @@ function today() {
 
 const schema = z
   .object({
-    target: z.string().trim().min(1, '대상 데이터를 입력해 주세요.'),
+    target: z.string().min(1, '대상 데이터를 선택해 주세요.'),
     type: z.enum(['read', 'write']),
     startDate: z
       .string()
@@ -57,6 +59,18 @@ const errors = computed(() => {
   const result = schema.safeParse(form.value)
   return result.success ? {} : z.flattenError(result.error).fieldErrors
 })
+
+// 대상 데이터 트리 (에스테이트 탐색의 전체 트리와 같은 조회)
+const {
+  data: treeData,
+  error: treeError,
+  isFetching: isTreeFetching,
+  refetch: refetchTree,
+} = useQuery({
+  queryKey: ['search', ''],
+  queryFn: () => searchApi.search(''),
+})
+const tree = computed(() => treeData.value?.tree ?? [])
 
 const { mutate, error, isPending } = useMutation({
   mutationFn: permissionRequestApi.create,
@@ -93,11 +107,15 @@ function submit() {
         <FieldGroup>
           <Field :data-invalid="!!errors.target">
             <FieldLabel for="target">대상 데이터</FieldLabel>
-            <Input
+            <DataTreeSelect
               id="target"
               v-model="form.target"
-              placeholder="예: sales.orders"
+              :items="tree"
+              :is-loading="isTreeFetching"
+              :error="treeError"
+              placeholder="데이터를 선택하세요"
               :aria-invalid="!!errors.target"
+              @retry="refetchTree()"
             />
             <FieldError :errors="errors.target" />
           </Field>

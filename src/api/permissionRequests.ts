@@ -3,7 +3,7 @@ import { http } from './http'
 export type PermissionType = 'read' | 'write'
 
 export interface PermissionRequest {
-  /** 권한을 받을 데이터 (데이터베이스·테이블 이름) */
+  /** 권한을 받을 데이터 (탐색 트리 항목의 id, 예: zone1.platform1.commerce.sales.orders) */
   target: string
   type: PermissionType
   /** 사용 기간 (YYYY-MM-DD) */

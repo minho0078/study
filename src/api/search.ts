@@ -101,3 +101,13 @@ export const searchApi = {
   // http.get<SearchResult>('/search', { params: { q: _keyword }, signal }).then((res) => res.data)
   search: (_keyword: string): Promise<SearchResult> => Promise.resolve({ tree: sampleTree }),
 }
+
+/** 최상위 항목부터 id 항목까지의 경로 (없으면 빈 배열) */
+export function findNodePath(nodes: SearchNode[], id: string): SearchNode[] {
+  for (const node of nodes) {
+    if (node.id === id) return [node]
+    const path = findNodePath(node.children ?? [], id)
+    if (path.length) return [node, ...path]
+  }
+  return []
+}
