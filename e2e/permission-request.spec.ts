@@ -7,7 +7,11 @@ const treeItem = (page: Page, name: string) =>
   page.getByRole('tree', { name: '데이터 목록' }).getByRole('treeitem', { name, exact: true })
 const ORDERS_PATH = 'zone1 / platform1 / commerce / sales / orders'
 
-/** 화살표로 트리를 펼쳐 orders 테이블을 선택 */
+const selected = (page: Page) =>
+  page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
+const done = (page: Page) => page.getByRole('button', { name: '완료' }).click()
+
+/** 화살표로 트리를 펼쳐 orders 테이블을 체크 (목록은 열린 채로 둠) */
 async function selectOrders(page: Page) {
   await target(page).click()
   // 최상위(zone1)는 처음부터 펼쳐져 있음
@@ -15,7 +19,6 @@ async function selectOrders(page: Page) {
     await treeItem(page, name).first().locator('[data-tree-arrow]').click()
   }
   await treeItem(page, 'orders').click()
-  await expect(page.getByRole('tree')).toBeHidden()
 }
 
 test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', async ({ page }) => {
@@ -40,6 +43,8 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   await page.route(API, (route) => route.fulfill({ status: 201 }))
   await page.goto('/data/permission-request')
   await selectOrders(page)
+  await treeItem(page, 'zone2').click()
+  await done(page)
   await page.getByRole('radio', { name: '수정' }).check()
   await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
@@ -48,7 +53,7 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   const request = page.waitForRequest(API)
   await page.getByRole('button', { name: '신청', exact: true }).click()
   expect((await request).postDataJSON()).toEqual({
-    target: 'zone1.platform1.commerce.sales.orders',
+    targets: ['zone1.platform1.commerce.sales.orders', 'zone2'],
     type: 'write',
     startDate: '2099-01-01',
     endDate: '2099-01-31',
@@ -56,17 +61,40 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   })
   await expect(page.getByText('권한을 신청했습니다.')).toBeVisible()
   await expect(target(page)).toContainText('데이터를 선택하세요')
+  await expect(selected(page)).toHaveCount(0)
 })
 
 test('신청에 실패하면 오류가 보이고 입력이 유지된다', async ({ page }) => {
   await page.route(API, (route) => route.fulfill({ status: 500 }))
   await page.goto('/data/permission-request')
   await selectOrders(page)
+  await done(page)
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
   await page.getByRole('button', { name: '신청', exact: true }).click()
   await expect(page.getByText('신청하지 못했습니다.')).toBeVisible()
-  await expect(target(page)).toContainText(ORDERS_PATH)
+  await expect(selected(page)).toContainText(ORDERS_PATH)
+})
+
+test('여러 데이터를 추가하고, 트리나 목록에서 뺄 수 있다', async ({ page }) => {
+  await page.goto('/data/permission-request')
+  await selectOrders(page)
+  await treeItem(page, 'daily_sales').click()
+  await treeItem(page, 'zone2').click()
+  await expect(target(page)).toContainText('3개 선택됨')
+
+  // 다시 누르면 빠짐
+  await treeItem(page, 'zone2').click()
+  await expect(treeItem(page, 'zone2')).toHaveAttribute('aria-selected', 'false')
+  await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
+  await done(page)
+  await expect(selected(page)).toHaveCount(2)
+  await expect(page.getByText('선택한 데이터 2개에 모두 같은 권한을 신청합니다.')).toBeVisible()
+
+  await page.getByRole('button', { name: `${ORDERS_PATH} 빼기` }).click()
+  await expect(selected(page)).toHaveCount(1)
+  await expect(selected(page)).toContainText('daily_sales')
+  await expect(target(page)).toBeFocused()
 })
 
 test('이름으로 찾아 키보드만으로 대상 데이터를 고를 수 있다', async ({ page }) => {
@@ -84,15 +112,15 @@ test('이름으로 찾아 키보드만으로 대상 데이터를 고를 수 있�
   await expect(treeItem(page, 'zone2')).toHaveCount(0)
 
   for (const key of ['ArrowDown', 'End', 'Enter']) await page.keyboard.press(key)
-  await expect(target(page)).toContainText(ORDERS_PATH)
-  await expect(target(page)).toBeFocused()
+  await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
   // 고르기만 하고 신청은 하지 않음
   await expect(page.getByText('종료일을 선택해 주세요.')).toBeHidden()
 
-  // 다시 열면 선택한 항목이 보이고, Esc로 닫으면 선택이 유지됨
-  await page.keyboard.press('Enter')
-  await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
+  // Esc로 닫으면 선택이 유지되고, 다시 열면 선택한 항목이 보임
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tree')).toBeHidden()
-  await expect(target(page)).toContainText(ORDERS_PATH)
+  await expect(target(page)).toBeFocused()
+  await expect(selected(page)).toContainText(ORDERS_PATH)
+  await page.keyboard.press('Enter')
+  await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
 })

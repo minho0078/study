@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { SearchNode } from '@/api/search'
 import { useSidebar } from '@/components/ui/sidebar'
 import DataTree from './DataTree.vue'
 
 // 사이드바에 표시하는 탐색 트리. SidebarProvider 안에서 사용
-defineProps<{
+const props = defineProps<{
   items: SearchNode[]
   /** 최상위 항목부터 선택된 항목까지 (선택이 없으면 빈 배열) */
   selectedPath: SearchNode[]
@@ -13,6 +14,8 @@ defineProps<{
 const emit = defineEmits<{
   select: [node: SearchNode]
 }>()
+
+const selectedPaths = computed(() => (props.selectedPath.length ? [props.selectedPath] : []))
 
 const { isMobile, setOpenMobile } = useSidebar()
 
@@ -26,7 +29,7 @@ function onSelect(node: SearchNode) {
 <template>
   <DataTree
     :items="items"
-    :selected-path="selectedPath"
+    :selected-paths="selectedPaths"
     aria-label="에스테이트 탐색 트리"
     @select="onSelect"
   />

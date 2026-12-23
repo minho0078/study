@@ -24,7 +24,7 @@ function today() {
 
 const schema = z
   .object({
-    target: z.string().min(1, '대상 데이터를 선택해 주세요.'),
+    targets: z.array(z.string()).min(1, '대상 데이터를 선택해 주세요.'),
     type: z.enum(['read', 'write']),
     startDate: z
       .string()
@@ -43,7 +43,7 @@ const schema = z
 type Form = z.infer<typeof schema>
 
 const emptyForm = (): Form => ({
-  target: '',
+  targets: [],
   type: 'read',
   startDate: today(),
   endDate: '',
@@ -105,19 +105,19 @@ function submit() {
           </p>
         </div>
         <FieldGroup>
-          <Field :data-invalid="!!errors.target">
+          <Field :data-invalid="!!errors.targets">
             <FieldLabel for="target">대상 데이터</FieldLabel>
             <DataTreeSelect
               id="target"
-              v-model="form.target"
+              v-model="form.targets"
               :items="tree"
               :is-loading="isTreeFetching"
               :error="treeError"
               placeholder="데이터를 선택하세요"
-              :aria-invalid="!!errors.target"
+              :aria-invalid="!!errors.targets"
               @retry="refetchTree()"
             />
-            <FieldError :errors="errors.target" />
+            <FieldError :errors="errors.targets" />
           </Field>
 
           <Field role="radiogroup" aria-labelledby="type-label">
@@ -138,6 +138,9 @@ function submit() {
                 {{ item.label }}
               </label>
             </div>
+            <p v-if="form.targets.length > 1" class="text-muted-foreground text-sm">
+              선택한 데이터 {{ form.targets.length }}개에 모두 같은 권한을 신청합니다.
+            </p>
           </Field>
         </FieldGroup>
       </section>
