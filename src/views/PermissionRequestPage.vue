@@ -25,7 +25,7 @@ function today() {
 const schema = z
   .object({
     targets: z.array(z.string()).min(1, '대상 데이터를 선택해 주세요.'),
-    type: z.enum(['read', 'write']),
+    types: z.array(z.enum(['read', 'write'])).min(1, '권한 종류를 하나 이상 선택해 주세요.'),
     startDate: z
       .string()
       .min(1, '시작일을 선택해 주세요.')
@@ -44,7 +44,7 @@ type Form = z.infer<typeof schema>
 
 const emptyForm = (): Form => ({
   targets: [],
-  type: 'read',
+  types: ['read'],
   startDate: today(),
   endDate: '',
   reason: '',
@@ -120,18 +120,19 @@ function submit() {
             <FieldError :errors="errors.targets" />
           </Field>
 
-          <Field role="radiogroup" aria-labelledby="type-label">
+          <Field aria-labelledby="type-label" :data-invalid="!!errors.types">
             <span id="type-label" class="text-sm font-medium">권한 종류</span>
-            <div class="flex gap-6">
+            <div class="text-foreground flex gap-6">
               <label
                 v-for="item in permissionTypes"
                 :key="item.value"
                 class="flex items-center gap-2 text-sm"
               >
                 <input
-                  v-model="form.type"
-                  type="radio"
-                  name="type"
+                  v-model="form.types"
+                  type="checkbox"
+                  name="types"
+                  :aria-invalid="!!errors.types"
                   :value="item.value"
                   class="accent-primary size-4"
                 />
@@ -141,6 +142,7 @@ function submit() {
             <p v-if="form.targets.length > 1" class="text-muted-foreground text-sm">
               선택한 데이터 {{ form.targets.length }}개에 모두 같은 권한을 신청합니다.
             </p>
+            <FieldError :errors="errors.types" />
           </Field>
         </FieldGroup>
       </section>

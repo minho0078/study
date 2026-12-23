@@ -33,6 +33,14 @@ test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', a
   await expect(page.getByText('종료일을 선택해 주세요.')).toBeVisible()
   await expect(page.getByText('신청 사유를 입력해 주세요.')).toBeVisible()
 
+  // 권한 종류는 모두 해제하면 오류가 보이고, 하나라도 고르면 사라짐
+  const typeError = page.getByText('권한 종류를 하나 이상 선택해 주세요.')
+  await expect(typeError).toBeHidden()
+  await page.getByRole('checkbox', { name: '조회' }).uncheck()
+  await expect(typeError).toBeVisible()
+  await page.getByRole('checkbox', { name: '수정' }).check()
+  await expect(typeError).toBeHidden()
+
   await page.getByLabel('사용 시작일').fill('2099-02-01')
   await page.getByLabel('사용 종료일').fill('2099-01-01')
   await expect(page.getByText('종료일은 시작일과 같거나 이후여야 합니다.')).toBeVisible()
@@ -45,7 +53,7 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   await selectOrders(page)
   await treeItem(page, 'zone2').click()
   await done(page)
-  await page.getByRole('radio', { name: '수정' }).check()
+  await page.getByRole('checkbox', { name: '수정' }).check()
   await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
@@ -54,7 +62,7 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   await page.getByRole('button', { name: '신청', exact: true }).click()
   expect((await request).postDataJSON()).toEqual({
     targets: ['zone1.platform1.commerce.sales.orders', 'zone2'],
-    type: 'write',
+    types: ['read', 'write'],
     startDate: '2099-01-01',
     endDate: '2099-01-31',
     reason: '매출 분석',
