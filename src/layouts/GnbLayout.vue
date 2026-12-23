@@ -32,7 +32,7 @@ const menus: NavItem[] = [
     ],
   },
   {
-    title: 'Data',
+    title: '권한',
     description: '데이터 사용 권한을 신청하고 확인하세요',
     items: [
       {

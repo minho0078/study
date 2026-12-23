@@ -31,22 +31,22 @@ test('GNB 탐색 메뉴로 검색 화면에 가고 로고로 메인에 돌아온
   await expect(page).toHaveURL('/')
 })
 
-test('GNB Data 메뉴에서 권한 신청 화면으로 이동한다', async ({ page }) => {
+test('GNB 권한 메뉴에서 권한 신청 화면으로 이동한다', async ({ page }) => {
   await page.goto('/')
   await page
     .getByRole('navigation', { name: '주 메뉴' })
-    .getByRole('button', { name: 'Data' })
+    .getByRole('button', { name: '권한' })
     .click()
   await page.getByRole('link', { name: '권한 신청', exact: true }).click()
   await expect(page).toHaveURL('/data/permission-request')
   await expect(page.locator('h1')).toHaveText('권한 신청')
 })
 
-test('GNB Data 메뉴에서 권한 신청 현황으로 이동한다', async ({ page }) => {
+test('GNB 권한 메뉴에서 권한 신청 현황으로 이동한다', async ({ page }) => {
   await page.goto('/')
   await page
     .getByRole('navigation', { name: '주 메뉴' })
-    .getByRole('button', { name: 'Data' })
+    .getByRole('button', { name: '권한' })
     .click()
   await page.getByRole('link', { name: '권한 신청 현황' }).click()
   await expect(page).toHaveURL('/data/my-permissions')
@@ -79,7 +79,7 @@ test('GNB 메가메뉴는 Esc를 누르거나 바깥을 누르면 닫힌다', as
   await page.goto('/')
   const trigger = page
     .getByRole('navigation', { name: '주 메뉴' })
-    .getByRole('button', { name: 'Data' })
+    .getByRole('button', { name: '권한' })
   const link = page.getByRole('link', { name: '권한 신청 현황' })
 
   await trigger.click()
