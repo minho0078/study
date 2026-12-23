@@ -96,6 +96,7 @@ const sampleTree: SearchNode[] = [
 ]
 
 export const searchApi = {
+  /** 검색어에 맞는 트리를 조회. 검색어가 빈 문자열이면 전체 트리 */
   // TODO: 검색 API가 준비되면 아래처럼 교체. 지금은 검색어와 관계없이 샘플을 돌려줌
   // http.get<SearchResult>('/search', { params: { q: _keyword }, signal }).then((res) => res.data)
   search: (_keyword: string): Promise<SearchResult> => Promise.resolve({ tree: sampleTree }),
