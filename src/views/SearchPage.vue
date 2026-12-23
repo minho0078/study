@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // /sidebar 와 같은 구성(사이드바 + 브레드크럼 헤더 + 본문)의 에스테이트 탐색 화면
 // 사이드바에는 검색 결과 트리를 표시하고, 검색어가 없으면 전체 트리를 표시
-import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { searchApi, type SearchNode } from '@/api/search'
+import type { SearchNode } from '@/api/search'
 import { PageHeader, SearchForm, SearchTree, type BreadcrumbEntry } from '@/components/common'
+import { Button } from '@/components/ui/button'
 import {
   Sidebar,
   SidebarContent,
@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useSearchTree } from '@/composables/useSearchTree'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,28 +37,20 @@ const queryValue = (key: string) => {
 const keyword = computed(() => queryValue('q'))
 const nodeId = computed(() => queryValue('node'))
 
-const { data, error, isFetching } = useQuery({
-  queryKey: ['search', keyword],
-  queryFn: () => searchApi.search(keyword.value),
-})
-
-const tree = computed(() => data.value?.tree ?? [])
-
-/** 최상위 항목부터 id 항목까지의 경로 (없으면 빈 배열) */
-function findPath(nodes: SearchNode[], id: string): SearchNode[] {
-  for (const node of nodes) {
-    if (node.id === id) return [node]
-    const path = findPath(node.children ?? [], id)
-    if (path.length) return [node, ...path]
-  }
-  return []
-}
-
-const selectedPath = computed(() => findPath(tree.value, nodeId.value))
-const selected = computed(() => selectedPath.value.at(-1))
-
-// 본문 목록: 선택한 항목의 하위 항목 (선택 전에는 최상위 항목)
-const rows = computed(() => (selected.value ? (selected.value.children ?? []) : tree.value))
+// 트리는 펼치거나 선택한 항목의 하위 항목만 그때그때 불러옴
+const {
+  roots,
+  childrenOf,
+  isLoading,
+  isError,
+  load,
+  selectedPath,
+  selected,
+  rows,
+  isPending,
+  error,
+  retry,
+} = useSearchTree(keyword, nodeId)
 
 // 검색어가 없으면 주소에 빈 ?q= 를 남기지 않음
 const keywordQuery = computed(() => (keyword.value ? { q: keyword.value } : {}))
@@ -65,6 +58,11 @@ const keywordQuery = computed(() => (keyword.value ? { q: keyword.value } : {}))
 const nodeRoute = (node: SearchNode): RouteLocationRaw => ({
   name: 'search',
   query: { ...keywordQuery.value, node: node.id },
+})
+
+const emptyMessage = computed(() => {
+  if (selected.value) return '하위 항목이 없습니다.'
+  return keyword.value ? '검색 결과가 없습니다.' : '표시할 데이터가 없습니다.'
 })
 
 const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
@@ -75,7 +73,7 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
   ...selectedPath.value.map((node, index) => ({
     title: node.name,
     to: nodeRoute(node),
-    siblings: (index ? (selectedPath.value[index - 1]?.children ?? []) : tree.value).map(
+    siblings: (index ? (childrenOf(selectedPath.value[index - 1]!) ?? []) : roots.value).map(
       (sibling) => ({
         title: sibling.name,
         to: nodeRoute(sibling),
@@ -96,12 +94,19 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
           <SidebarGroupLabel>에스테이트 탐색</SidebarGroupLabel>
           <SidebarGroupContent>
             <SearchTree
-              v-if="tree.length"
-              :items="tree"
+              v-if="roots.length"
+              :key="keyword"
+              :items="roots"
+              :children-of="childrenOf"
+              :is-loading="isLoading"
+              :is-error="isError"
               :selected-path="selectedPath"
+              @load="load"
               @select="(node) => router.push(nodeRoute(node))"
             />
-            <p v-else class="text-muted-foreground px-2 text-sm">표시할 항목이 없습니다.</p>
+            <p v-else class="text-muted-foreground px-2 text-sm">
+              {{ isPending ? '불러오는 중…' : '표시할 항목이 없습니다.' }}
+            </p>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
@@ -123,49 +128,44 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
           </p>
         </div>
 
-        <p v-if="error" class="text-destructive text-sm">
-          데이터를 불러오지 못했습니다. {{ error.message }}
-        </p>
-        <p v-else-if="isFetching && !data" class="text-muted-foreground text-sm">불러오는 중…</p>
-        <p v-else-if="!tree.length" class="text-muted-foreground text-sm">
-          {{ keyword ? '검색 결과가 없습니다.' : '표시할 데이터가 없습니다.' }}
-        </p>
+        <div v-if="selected" class="space-y-1">
+          <h2 class="font-semibold break-words">
+            {{ selected.name }}
+            <span class="text-muted-foreground text-sm font-normal">{{ selected.type }}</span>
+          </h2>
+          <p v-if="selected.description" class="text-sm">{{ selected.description }}</p>
+        </div>
 
-        <template v-else>
-          <div v-if="selected" class="space-y-1">
-            <h2 class="font-semibold break-words">
-              {{ selected.name }}
-              <span class="text-muted-foreground text-sm font-normal">{{ selected.type }}</span>
-            </h2>
-            <p v-if="selected.description" class="text-sm">{{ selected.description }}</p>
-          </div>
-
-          <div v-if="rows.length" class="rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>이름</TableHead>
-                  <TableHead class="w-28">유형</TableHead>
-                  <TableHead>설명</TableHead>
-                  <TableHead class="w-28 text-right">하위 항목</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="node in rows" :key="node.id">
-                  <TableCell class="font-medium">
-                    <RouterLink :to="nodeRoute(node)" class="hover:underline">
-                      {{ node.name }}
-                    </RouterLink>
-                  </TableCell>
-                  <TableCell>{{ node.type }}</TableCell>
-                  <TableCell class="text-muted-foreground">{{ node.description }}</TableCell>
-                  <TableCell class="text-right">{{ node.children?.length ?? 0 }}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-          <p v-else class="text-muted-foreground text-sm">하위 항목이 없습니다.</p>
-        </template>
+        <div v-if="error" role="alert" class="flex flex-wrap items-center gap-3">
+          <p class="text-destructive text-sm">데이터를 불러오지 못했습니다. {{ error.message }}</p>
+          <Button variant="outline" size="sm" @click="retry">다시 시도</Button>
+        </div>
+        <p v-else-if="isPending" class="text-muted-foreground text-sm">불러오는 중…</p>
+        <div v-else-if="rows.length" class="rounded-xl border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>이름</TableHead>
+                <TableHead class="w-28">유형</TableHead>
+                <TableHead>설명</TableHead>
+                <TableHead class="w-28 text-right">하위 항목</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="node in rows" :key="node.id">
+                <TableCell class="font-medium">
+                  <RouterLink :to="nodeRoute(node)" class="hover:underline">
+                    {{ node.name }}
+                  </RouterLink>
+                </TableCell>
+                <TableCell>{{ node.type }}</TableCell>
+                <TableCell class="text-muted-foreground">{{ node.description }}</TableCell>
+                <TableCell class="text-right">{{ node.childCount }}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+        <p v-else class="text-muted-foreground text-sm">{{ emptyMessage }}</p>
       </div>
     </SidebarInset>
   </SidebarProvider>

@@ -1,4 +1,4 @@
-/** 검색 결과 트리의 항목. children을 중첩해 6뎁스까지 내려옴 (화면은 깊이를 제한하지 않음) */
+/** 탐색 트리의 항목. 하위 항목은 포함하지 않고 개수만 내려옴 (펼칠 때 searchApi.children 으로 조회) */
 export interface SearchNode {
   /** 트리 전체에서 유일한 값 (주소의 ?node= 로 사용) */
   id: string
@@ -6,15 +6,14 @@ export interface SearchNode {
   /** 항목 종류 (예: Zone, Table, Column) */
   type: string
   description?: string
-  children?: SearchNode[]
+  /** 바로 아래 하위 항목 수 (0이면 펼칠 수 없음) */
+  childCount: number
 }
 
-export interface SearchResult {
-  tree: SearchNode[]
-}
+type SampleNode = Omit<SearchNode, 'childCount'> & { children?: SampleNode[] }
 
 // 샘플 데이터: Zone > Platform > Database > Schema > Table > Column (6뎁스)
-const sampleTree: SearchNode[] = [
+const sampleTree: SampleNode[] = [
   {
     id: 'zone1',
     name: 'zone1',
@@ -95,9 +94,38 @@ const sampleTree: SearchNode[] = [
   },
 ]
 
+const toNode = ({ children, ...node }: SampleNode): SearchNode => ({
+  ...node,
+  childCount: children?.length ?? 0,
+})
+
+/** 최상위 항목부터 id 항목까지의 경로 (없으면 빈 배열) */
+function findSamplePath(nodes: SampleNode[], id: string): SampleNode[] {
+  for (const node of nodes) {
+    if (node.id === id) return [node]
+    const path = findSamplePath(node.children ?? [], id)
+    if (path.length) return [node, ...path]
+  }
+  return []
+}
+
+// TODO: API가 준비되면 아래 두 함수를 http.get 호출로 교체. 지금은 검색어와 관계없이 샘플을 돌려줌
 export const searchApi = {
-  /** 검색어에 맞는 트리를 조회. 검색어가 빈 문자열이면 전체 트리 */
-  // TODO: 검색 API가 준비되면 아래처럼 교체. 지금은 검색어와 관계없이 샘플을 돌려줌
-  // http.get<SearchResult>('/search', { params: { q: _keyword }, signal }).then((res) => res.data)
-  search: (_keyword: string): Promise<SearchResult> => Promise.resolve({ tree: sampleTree }),
+  /**
+   * parentId 바로 아래 항목만 조회. parentId가 없으면 최상위 항목
+   * 검색어가 빈 문자열이면 전체, 있으면 검색 결과에 포함되는 항목만
+   */
+  // http.get<SearchNode[]>('/search/nodes', { params: { q: _keyword, parentId } }).then((res) => res.data)
+  children: async (_keyword: string, parentId?: string): Promise<SearchNode[]> => {
+    const nodes = parentId ? findSamplePath(sampleTree, parentId).at(-1)?.children : sampleTree
+    return (nodes ?? []).map(toNode)
+  },
+
+  /**
+   * 최상위 항목부터 id 항목까지의 경로 (없으면 빈 배열)
+   * 주소로 바로 열거나 새로고침해서 상위 항목을 아직 모를 때 사용
+   */
+  // http.get<SearchNode[]>('/search/path', { params: { q: _keyword, id } }).then((res) => res.data)
+  path: async (_keyword: string, id: string): Promise<SearchNode[]> =>
+    findSamplePath(sampleTree, id).map(toNode),
 }
