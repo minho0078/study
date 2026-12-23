@@ -2,7 +2,7 @@
 // 상단 GNB가 있는 레이아웃
 import { ClipboardList, House, KeyRound, ListTree } from '@lucide/vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { AppGnb, LakeLayers, LakeLogo, type NavItem } from '@/components/common'
+import { AppGnb, type NavItem } from '@/components/common'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useAuthStore } from '@/stores/auth'
 
@@ -60,10 +60,7 @@ const menus: NavItem[] = [
       :user="user"
       @search="(q) => router.push({ name: 'search', query: { q } })"
       @logout="auth.logout()"
-    >
-      <template #logo><LakeLogo /></template>
-      <template #aside><LakeLayers /></template>
-    </AppGnb>
+    />
     <!-- 자체 사이드바가 있는 화면은 SidebarInset이 main 영역을 만듦 -->
     <RouterView v-if="route.meta.sidebar" />
     <main v-else class="flex flex-1 flex-col p-6">

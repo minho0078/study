@@ -25,13 +25,6 @@ const emit = defineEmits<{
   logout: []
 }>()
 
-defineSlots<{
-  /** 서비스 이름 왼쪽의 로고 */
-  logo?: () => unknown
-  /** 메가메뉴 오른쪽 영역 (넓은 화면에서만 표시) */
-  aside?: () => unknown
-}>()
-
 const { route, isActive } = useRouteActive()
 
 const hasActiveChild = (item: NavItem) => !!item.items?.some((sub) => isActive(sub.to))
@@ -95,12 +88,7 @@ useEventListener('keydown', (event) => {
     @keydown.esc="onEscape"
   >
     <div class="flex h-full items-center gap-3 px-4 sm:gap-8 sm:px-8">
-      <RouterLink
-        :to="homeTo"
-        class="flex items-center gap-2.5 text-lg font-bold tracking-tight"
-        @click="close"
-      >
-        <slot name="logo" />
+      <RouterLink :to="homeTo" class="text-lg font-bold tracking-tight" @click="close">
         {{ title }}
       </RouterLink>
 
@@ -178,9 +166,9 @@ useEventListener('keydown', (event) => {
     <div
       v-if="openItem"
       :id="panelId"
-      class="bg-background absolute inset-x-0 top-full flex max-h-[calc(100svh-4rem)] overflow-y-auto border-y shadow-xl"
+      class="bg-background absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-y shadow-xl"
     >
-      <div class="min-w-0 flex-1 space-y-5 px-4 py-8 sm:px-8">
+      <div class="space-y-5 px-4 py-8 sm:px-8">
         <p
           v-if="openItem.description"
           class="text-2xl leading-snug font-semibold tracking-tight break-keep"
@@ -219,9 +207,6 @@ useEventListener('keydown', (event) => {
           </li>
         </ul>
       </div>
-      <aside v-if="$slots.aside" class="bg-muted hidden w-104 shrink-0 px-8 py-6 lg:block">
-        <slot name="aside" />
-      </aside>
     </div>
   </header>
 </template>
