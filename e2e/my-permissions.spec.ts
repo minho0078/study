@@ -134,3 +134,23 @@ test('신청일과 상태로 정렬할 수 있다', async ({ page }) => {
   await expect(dates).toHaveText(['2026-12-18', '2026-12-10'])
   await expect(page.locator('tbody tr').nth(1)).toContainText('P-1003')
 })
+
+test('상태 정렬은 전체 탭에서만 할 수 있다', async ({ page }) => {
+  await page.goto('/data/my-permissions')
+  const statusHeader = page.getByRole('columnheader', { name: '상태' })
+  const statusSort = statusHeader.getByRole('button')
+  await statusSort.click()
+
+  for (const name of ['검토 중 1', '승인 2', '반려 1']) {
+    await page.getByRole('button', { name }).click()
+    await expect(statusHeader).toBeVisible()
+    await expect(statusSort).toHaveCount(0)
+    await expect(
+      page.getByRole('columnheader', { name: '신청일' }).getByRole('button'),
+    ).toBeVisible()
+  }
+
+  // 전체로 돌아오면 고른 정렬이 유지됨
+  await page.getByRole('button', { name: '전체 4' }).click()
+  await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending')
+})

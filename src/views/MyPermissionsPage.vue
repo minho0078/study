@@ -111,7 +111,9 @@ function toggle(id: string) {
             >
               신청일
             </SortableTableHead>
+            <!-- 상태를 하나만 골라 보면 모두 같은 상태라 정렬하지 않음 -->
             <SortableTableHead
+              v-if="filter === 'all'"
               class="w-24"
               align="right"
               :direction="directionOf('status')"
@@ -119,6 +121,7 @@ function toggle(id: string) {
             >
               상태
             </SortableTableHead>
+            <TableHead v-else class="w-24 pr-6 text-right">상태</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
