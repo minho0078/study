@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
+import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { permissionRequestApi, type PermissionStatus } from '@/api/permissionRequests'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -11,63 +15,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-type PermissionStatus = 'pending' | 'active' | 'reject'
-
-interface MyPermission {
-  id: string
-  /** 권한 대상 데이터. path는 최상위 항목부터 그 데이터까지의 이름 */
-  targets: { path: string[]; type: string }[]
-  /** 사용 기간 (YYYY-MM-DD) */
-  startDate: string
-  endDate: string
-  reason: string
-  status: PermissionStatus
-  requestedAt: string
-}
-
-// TODO: 권한 조회 API가 준비되면 useQuery 조회로 교체 (지금은 샘플 데이터)
-const permissions: MyPermission[] = [
-  {
-    id: 'P-1004',
-    targets: [
-      { path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'], type: 'Table' },
-      { path: ['zone1', 'platform1', 'commerce', 'sales', 'daily_sales'], type: 'Table' },
-      { path: ['zone2'], type: 'Zone' },
-    ],
-    startDate: '2026-12-23',
-    endDate: '2027-01-31',
-    reason: '연말 매출 분석',
-    status: 'pending',
-    requestedAt: '2026-12-22',
-  },
-  {
-    id: 'P-1003',
-    targets: [{ path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'], type: 'Table' }],
-    startDate: '2026-12-18',
-    endDate: '2027-03-31',
-    reason: '주문 현황 대시보드 제작',
-    status: 'active',
-    requestedAt: '2026-12-18',
-  },
-  {
-    id: 'P-1002',
-    targets: [{ path: ['zone2', 'platform1', 'crm'], type: 'Database' }],
-    startDate: '2026-12-15',
-    endDate: '2027-06-30',
-    reason: '고객 정보 정리',
-    status: 'reject',
-    requestedAt: '2026-12-15',
-  },
-  {
-    id: 'P-1001',
-    targets: [{ path: ['zone2', 'platform1', 'crm'], type: 'Database' }],
-    startDate: '2026-12-10',
-    endDate: '2027-01-10',
-    reason: '고객 분석',
-    status: 'active',
-    requestedAt: '2026-12-10',
-  },
-]
+const { data, error, isPending, refetch } = useQuery({
+  queryKey: ['permission-requests'],
+  queryFn: permissionRequestApi.list,
+})
+const permissions = computed(() => data.value ?? [])
 
 const statusLabel: Record<PermissionStatus, string> = {
   pending: '검토 중',
@@ -83,15 +35,15 @@ const statusClass: Record<PermissionStatus, string> = {
 
 const filter = ref<PermissionStatus | 'all'>('all')
 const filters = computed(() => [
-  { value: 'all' as const, label: '전체', count: permissions.length },
+  { value: 'all' as const, label: '전체', count: permissions.value.length },
   ...(['pending', 'active', 'reject'] as const).map((status) => ({
     value: status,
     label: statusLabel[status],
-    count: permissions.filter((permission) => permission.status === status).length,
+    count: permissions.value.filter((permission) => permission.status === status).length,
   })),
 ])
 const rows = computed(() =>
-  permissions.filter(({ status }) => filter.value === 'all' || status === filter.value),
+  permissions.value.filter(({ status }) => filter.value === 'all' || status === filter.value),
 )
 
 /** 펼쳐 둔 신청의 id */
@@ -211,10 +163,28 @@ function toggle(id: string) {
                   <dt>신청 번호</dt>
                   <dd>{{ permission.id }}</dd>
                 </dl>
+                <div v-if="permission.status === 'reject'" class="mt-4 flex justify-end">
+                  <Button as-child size="sm">
+                    <RouterLink
+                      :to="{ name: 'permission-request', query: { reapply: permission.id } }"
+                    >
+                      재신청
+                    </RouterLink>
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           </template>
-          <TableEmpty v-if="!rows.length" :colspan="4">
+          <TableEmpty v-if="isPending" :colspan="4">불러오는 중…</TableEmpty>
+          <TableEmpty v-else-if="error" :colspan="4">
+            <div role="alert" class="flex flex-wrap items-center justify-center gap-3">
+              <p class="text-destructive">신청 현황을 불러오지 못했습니다. {{ error.message }}</p>
+              <Button type="button" variant="outline" size="sm" @click="refetch()"
+                >다시 시도</Button
+              >
+            </div>
+          </TableEmpty>
+          <TableEmpty v-else-if="!rows.length" :colspan="4">
             {{ filter === 'all' ? '신청한 권한이 없습니다.' : '해당하는 신청이 없습니다.' }}
           </TableEmpty>
         </TableBody>

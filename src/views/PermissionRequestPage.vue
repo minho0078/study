@@ -53,6 +53,9 @@ const queryTargets = computed(() => [
 ])
 const isExtension = computed(() => queryTargets.value.length > 0)
 
+// 권한 신청 현황에서 재신청으로 들어오면 이전 신청(?reapply=신청 번호)의 내용을 채움
+const reapplyId = computed(() => String([route.query.reapply].flat()[0] ?? ''))
+
 const initialForm = (): Form => ({ ...emptyForm(), targets: [...queryTargets.value] })
 
 const form = ref(initialForm())
@@ -64,6 +67,27 @@ const errors = computed(() => {
   const result = schema.safeParse(form.value)
   return result.success ? {} : z.flattenError(result.error).fieldErrors
 })
+
+const { data: previous, error: previousError } = useQuery({
+  queryKey: ['permission-requests', reapplyId],
+  queryFn: () => permissionRequestApi.get(reapplyId.value),
+  enabled: () => !!reapplyId.value,
+  // 입력하는 동안 다시 조회해 양식을 덮어쓰지 않게 함
+  staleTime: Infinity,
+})
+
+function fillFromPrevious() {
+  const request = previous.value
+  if (!request || request.id !== reapplyId.value) return
+  form.value = {
+    targets: request.targets.map((target) => target.id),
+    // 지난 날짜로는 신청할 수 없으므로 시작일은 오늘로 바꾸고, 종료일은 비워 둠
+    startDate: request.startDate >= today() ? request.startDate : today(),
+    endDate: request.endDate >= today() ? request.endDate : '',
+    reason: request.reason,
+  }
+  removeUnknownTargets()
+}
 
 // 대상 데이터 트리 (에스테이트 탐색의 전체 트리와 같은 조회)
 const {
@@ -77,21 +101,23 @@ const {
 })
 const tree = computed(() => treeData.value?.tree ?? [])
 
-// 주소로 받은 데이터 중 트리에 없는 것(삭제된 데이터 등)은 제외
+// 미리 채운 데이터 중 트리에 없는 것(삭제된 데이터 등)은 제외
 function removeUnknownTargets() {
   if (!treeData.value) return
   form.value.targets = form.value.targets.filter((id) => findNodePath(tree.value, id).length)
 }
 watch(treeData, removeUnknownTargets, { immediate: true })
+watch(previous, fillFromPrevious, { immediate: true })
 
 // 같은 화면에서 주소만 바뀌면(GNB의 권한 신청을 누른 경우 등) 양식을 새로 채움
 watch(
-  () => JSON.stringify(queryTargets.value),
+  () => JSON.stringify([queryTargets.value, reapplyId.value]),
   () => {
     if (route.name !== 'permission-request') return
     form.value = initialForm()
     submitted.value = false
     removeUnknownTargets()
+    fillFromPrevious()
   },
 )
 
@@ -101,8 +127,18 @@ const { mutate, error, isPending } = useMutation({
     toast.success('권한을 신청했습니다.')
     form.value = emptyForm()
     submitted.value = false
-    if (isExtension.value) router.replace({ name: 'permission-request' })
+    if (isExtension.value || reapplyId.value) router.replace({ name: 'permission-request' })
   },
+})
+
+const description = computed(() => {
+  if (previous.value && previous.value.id === reapplyId.value) {
+    return '이전에 신청한 내용을 채워 두었습니다. 내용을 확인하고 다시 신청해 주세요.'
+  }
+  if (isExtension.value) {
+    return '기간을 연장할 데이터를 채워 두었습니다. 새 사용 기간과 사유를 입력해 주세요.'
+  }
+  return '사용할 데이터와 기간, 사유를 입력해 주세요.'
 })
 
 function submit() {
@@ -118,11 +154,10 @@ function submit() {
     <div class="space-y-1">
       <h1 class="text-2xl font-semibold">권한 신청</h1>
       <p class="text-muted-foreground text-sm">
-        {{
-          isExtension
-            ? '기간을 연장할 데이터를 채워 두었습니다. 새 사용 기간과 사유를 입력해 주세요.'
-            : '사용할 데이터와 기간, 사유를 입력해 주세요.'
-        }}
+        {{ description }}
+      </p>
+      <p v-if="reapplyId && previousError" role="alert" class="text-destructive text-sm">
+        이전 신청 내용을 불러오지 못했습니다. {{ previousError.message }}
       </p>
     </div>
 

@@ -45,3 +45,60 @@ test('좁은 화면에서는 숨긴 항목을 펼친 영역에서 볼 수 있다
   await expect(period).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', async ({ page }) => {
+  await page.route('**/api/permission-requests', (route) => route.fulfill({ status: 201 }))
+  // 이전 시작일은 지났고 종료일은 남은 날짜
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
+  await page.goto('/data/my-permissions')
+  const reapply = page.getByRole('link', { name: '재신청' })
+
+  // 반려가 아닌 신청에는 버튼이 없음
+  for (const name of ['검토 중 1', '승인 2']) {
+    await page.getByRole('button', { name }).click()
+    await page.getByRole('table').getByRole('button').first().click()
+    await expect(page.getByRole('list', { name: '대상 데이터' })).toHaveCount(1)
+    await expect(reapply).toHaveCount(0)
+  }
+
+  await page.getByRole('button', { name: '반려 1' }).click()
+  await page.getByRole('table').getByRole('button', { name: 'crm' }).click()
+  await reapply.click()
+  await expect(page).toHaveURL('/data/permission-request?reapply=P-1002')
+
+  const targets = page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
+  const reason = page.getByLabel('신청 사유')
+  await expect(targets).toHaveCount(1)
+  await expect(targets).toContainText('zone2 / platform1 / crm')
+  await expect(page.getByLabel('사용 시작일')).toHaveValue('2026-12-23')
+  await expect(page.getByLabel('사용 종료일')).toHaveValue('2027-06-30')
+  await expect(reason).toHaveValue('고객 정보 정리')
+
+  // 새로고침해도 채워져 있고, 고쳐서 신청할 수 있음
+  await page.reload()
+  await expect(reason).toHaveValue('고객 정보 정리')
+  await reason.fill('고객 정보 정리 (담당 부서 확인 완료)')
+  const request = page.waitForRequest('**/api/permission-requests')
+  await page.getByRole('button', { name: '신청', exact: true }).click()
+  expect((await request).postDataJSON()).toEqual({
+    targets: ['zone2.platform1.crm'],
+    startDate: '2026-12-23',
+    endDate: '2027-06-30',
+    reason: '고객 정보 정리 (담당 부서 확인 완료)',
+  })
+  await expect(page).toHaveURL('/data/permission-request')
+  await expect(targets).toHaveCount(0)
+  await expect(reason).toHaveValue('')
+})
+
+test('재신청할 때 지난 종료일은 비워 두고, 없는 신청 번호는 알려 준다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 6, 1, 9))
+  await page.goto('/data/permission-request?reapply=P-1002')
+  await expect(page.getByLabel('신청 사유')).toHaveValue('고객 정보 정리')
+  await expect(page.getByLabel('사용 시작일')).toHaveValue('2027-07-01')
+  await expect(page.getByLabel('사용 종료일')).toHaveValue('')
+
+  await page.goto('/data/permission-request?reapply=unknown')
+  await expect(page.getByText(/이전 신청 내용을 불러오지 못했습니다/)).toBeVisible()
+  await expect(page.getByLabel('신청 사유')).toHaveValue('')
+})
