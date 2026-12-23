@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import type { PermissionType } from '@/api/permissionRequests'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -81,6 +83,13 @@ function getStatus({ startDate, endDate }: GrantedPermission) {
 }
 
 const rows = permissions.map((permission) => ({ ...permission, status: getStatus(permission) }))
+
+/** 체크한 권한의 id */
+const checked = ref<string[]>([])
+const allChecked = computed({
+  get: () => rows.length > 0 && checked.value.length === rows.length,
+  set: (value) => (checked.value = value ? rows.map((row) => row.id) : []),
+})
 </script>
 
 <template>
@@ -94,15 +103,43 @@ const rows = permissions.map((permission) => ({ ...permission, status: getStatus
       <Table class="table-fixed">
         <TableHeader>
           <TableRow class="bg-muted/50 hover:bg-muted/50">
-            <TableHead class="pl-6">대상 데이터</TableHead>
+            <TableHead class="w-12 p-0">
+              <!-- 체크박스 주변까지 눌리도록 칸 전체를 label로 사용 -->
+              <label class="flex h-10 cursor-pointer items-center pl-6">
+                <input
+                  v-model="allChecked"
+                  type="checkbox"
+                  aria-label="전체 선택"
+                  :indeterminate="checked.length > 0 && !allChecked"
+                  :disabled="!rows.length"
+                  class="accent-primary size-4"
+                />
+              </label>
+            </TableHead>
+            <TableHead>대상 데이터</TableHead>
             <TableHead class="w-28 max-md:hidden">권한</TableHead>
             <TableHead class="w-56 max-md:hidden">사용 기간</TableHead>
             <TableHead class="w-28 pr-6 text-right">상태</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="row in rows" :key="row.id">
-            <TableCell class="py-3.5 pl-6 break-words whitespace-normal">
+          <TableRow
+            v-for="row in rows"
+            :key="row.id"
+            :data-state="checked.includes(row.id) ? 'selected' : undefined"
+          >
+            <TableCell class="relative p-0">
+              <label class="absolute inset-0 flex cursor-pointer items-center pl-6">
+                <input
+                  v-model="checked"
+                  type="checkbox"
+                  :value="row.id"
+                  :aria-label="`${row.path.join(' / ')} 선택`"
+                  class="accent-primary size-4"
+                />
+              </label>
+            </TableCell>
+            <TableCell class="py-3.5 break-words whitespace-normal">
               <span v-if="row.path.length > 1" class="text-muted-foreground">
                 {{ row.path.slice(0, -1).join(' / ') }} /
               </span>
@@ -127,9 +164,16 @@ const rows = permissions.map((permission) => ({ ...permission, status: getStatus
               </span>
             </TableCell>
           </TableRow>
-          <TableEmpty v-if="!rows.length" :colspan="4">보유한 권한이 없습니다.</TableEmpty>
+          <TableEmpty v-if="!rows.length" :colspan="5">보유한 권한이 없습니다.</TableEmpty>
         </TableBody>
       </Table>
+      <div
+        v-if="checked.length"
+        class="bg-muted/50 flex items-center justify-between gap-4 border-t py-2 pr-4 pl-6"
+      >
+        <p role="status" class="text-sm">{{ checked.length }}개 선택됨</p>
+        <Button type="button" variant="ghost" size="sm" @click="checked = []">선택 해제</Button>
+      </div>
     </div>
   </section>
 </template>

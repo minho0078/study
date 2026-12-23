@@ -38,3 +38,26 @@ test('사용 기간에 따라 상태가 표시된다', async ({ page }) => {
   await page.reload()
   await expect(row('crm').getByText('만료', { exact: true })).toBeVisible()
 })
+
+test('체크박스로 권한을 하나씩 또는 한꺼번에 선택할 수 있다', async ({ page }) => {
+  await page.goto('/data/granted-permissions')
+  const all = page.getByRole('checkbox', { name: '전체 선택' })
+  const orders = page.getByRole('checkbox', { name: /orders 선택$/ })
+  const crm = page.getByRole('checkbox', { name: /crm 선택$/ })
+
+  await orders.check()
+  await expect(page.getByText('1개 선택됨')).toBeVisible()
+  await expect(all).not.toBeChecked()
+  await expect(all).toHaveJSProperty('indeterminate', true)
+
+  // 일부만 선택된 상태에서 누르면 모두 선택
+  await all.click()
+  await expect(page.getByText('3개 선택됨')).toBeVisible()
+  await expect(crm).toBeChecked()
+
+  await crm.uncheck()
+  await expect(all).not.toBeChecked()
+  await page.getByRole('button', { name: '선택 해제' }).click()
+  await expect(orders).not.toBeChecked()
+  await expect(page.getByText(/개 선택됨/)).toHaveCount(0)
+})
