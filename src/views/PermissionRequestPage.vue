@@ -77,89 +77,116 @@ function submit() {
 
 <template>
   <section class="mx-auto w-full max-w-5xl space-y-6">
-    <h1 class="text-2xl font-semibold">권한 신청</h1>
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold">권한 신청</h1>
+      <p class="text-muted-foreground text-sm">사용할 데이터와 기간, 사유를 입력해 주세요.</p>
+    </div>
 
-    <form novalidate class="mx-auto max-w-3xl" @submit.prevent="submit">
-      <FieldGroup>
-        <Field :data-invalid="!!errors.target">
-          <FieldLabel for="target">대상 데이터</FieldLabel>
-          <Input
-            id="target"
-            v-model="form.target"
-            placeholder="예: sales.orders"
-            :aria-invalid="!!errors.target"
-          />
-          <FieldError :errors="errors.target" />
-        </Field>
-
-        <Field role="radiogroup" aria-labelledby="type-label">
-          <span id="type-label" class="text-sm font-medium">권한 종류</span>
-          <div class="flex gap-6">
-            <label
-              v-for="item in permissionTypes"
-              :key="item.value"
-              class="flex items-center gap-2 text-sm"
-            >
-              <input
-                v-model="form.type"
-                type="radio"
-                name="type"
-                :value="item.value"
-                class="accent-primary size-4"
-              />
-              {{ item.label }}
-            </label>
-          </div>
-        </Field>
-
-        <div class="grid items-start gap-4 sm:grid-cols-2">
-          <Field :data-invalid="!!errors.startDate">
-            <FieldLabel for="start-date">사용 시작일</FieldLabel>
-            <Input
-              id="start-date"
-              v-model="form.startDate"
-              type="date"
-              :min="today()"
-              :aria-invalid="!!errors.startDate"
-            />
-            <FieldError :errors="errors.startDate" />
-          </Field>
-          <Field :data-invalid="!!errors.endDate">
-            <FieldLabel for="end-date">사용 종료일</FieldLabel>
-            <Input
-              id="end-date"
-              v-model="form.endDate"
-              type="date"
-              :min="form.startDate || today()"
-              :aria-invalid="!!errors.endDate"
-            />
-            <FieldError :errors="errors.endDate" />
-          </Field>
+    <form novalidate class="divide-y rounded-xl border" @submit.prevent="submit">
+      <section class="grid gap-x-10 gap-y-5 p-6 md:grid-cols-[16rem_1fr]">
+        <div class="space-y-1">
+          <h2 class="font-semibold">데이터</h2>
+          <p class="text-muted-foreground text-sm break-keep">
+            필요한 데이터와 권한을 알려 주세요.
+          </p>
         </div>
+        <FieldGroup>
+          <Field :data-invalid="!!errors.target">
+            <FieldLabel for="target">대상 데이터</FieldLabel>
+            <Input
+              id="target"
+              v-model="form.target"
+              placeholder="예: sales.orders"
+              :aria-invalid="!!errors.target"
+            />
+            <FieldError :errors="errors.target" />
+          </Field>
 
-        <Field :data-invalid="!!errors.reason">
-          <FieldLabel for="reason">신청 사유</FieldLabel>
-          <textarea
-            id="reason"
-            v-model="form.reason"
-            rows="5"
-            placeholder="데이터를 사용하는 목적을 입력하세요"
-            :aria-invalid="!!errors.reason"
-            class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 w-full rounded-md border bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
-          />
-          <FieldError :errors="errors.reason" />
-        </Field>
-
+          <Field role="radiogroup" aria-labelledby="type-label">
+            <span id="type-label" class="text-sm font-medium">권한 종류</span>
+            <div class="flex gap-6">
+              <label
+                v-for="item in permissionTypes"
+                :key="item.value"
+                class="flex items-center gap-2 text-sm"
+              >
+                <input
+                  v-model="form.type"
+                  type="radio"
+                  name="type"
+                  :value="item.value"
+                  class="accent-primary size-4"
+                />
+                {{ item.label }}
+              </label>
+            </div>
+          </Field>
+        </FieldGroup>
+      </section>
+      <section class="grid gap-x-10 gap-y-5 p-6 md:grid-cols-[16rem_1fr]">
+        <div class="space-y-1">
+          <h2 class="font-semibold">사용 기간</h2>
+          <p class="text-muted-foreground text-sm break-keep">필요한 기간만큼만 신청해 주세요.</p>
+        </div>
+        <FieldGroup>
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <Field :data-invalid="!!errors.startDate">
+              <FieldLabel for="start-date">사용 시작일</FieldLabel>
+              <Input
+                id="start-date"
+                v-model="form.startDate"
+                type="date"
+                :min="today()"
+                :aria-invalid="!!errors.startDate"
+              />
+              <FieldError :errors="errors.startDate" />
+            </Field>
+            <Field :data-invalid="!!errors.endDate">
+              <FieldLabel for="end-date">사용 종료일</FieldLabel>
+              <Input
+                id="end-date"
+                v-model="form.endDate"
+                type="date"
+                :min="form.startDate || today()"
+                :aria-invalid="!!errors.endDate"
+              />
+              <FieldError :errors="errors.endDate" />
+            </Field>
+          </div>
+        </FieldGroup>
+      </section>
+      <section class="grid gap-x-10 gap-y-5 p-6 md:grid-cols-[16rem_1fr]">
+        <div class="space-y-1">
+          <h2 class="font-semibold">신청 사유</h2>
+          <p class="text-muted-foreground text-sm break-keep">
+            승인 담당자가 검토할 때 참고합니다.
+          </p>
+        </div>
+        <FieldGroup>
+          <Field :data-invalid="!!errors.reason">
+            <!-- 왼쪽 구역 제목과 같은 이름이라 화면에는 숨김 -->
+            <FieldLabel for="reason" class="sr-only">신청 사유</FieldLabel>
+            <textarea
+              id="reason"
+              v-model="form.reason"
+              rows="5"
+              placeholder="데이터를 사용하는 목적을 입력하세요"
+              :aria-invalid="!!errors.reason"
+              class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 w-full rounded-md border bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
+            />
+            <FieldError :errors="errors.reason" />
+          </Field>
+        </FieldGroup>
+      </section>
+      <div class="bg-muted/50 flex flex-wrap items-center justify-end gap-4 rounded-b-xl px-6 py-4">
         <p v-if="error" role="alert" class="text-destructive text-sm">
           신청하지 못했습니다. {{ error.message }}
         </p>
 
-        <div class="flex justify-end">
-          <Button type="submit" :disabled="isPending">
-            {{ isPending ? '신청 중…' : '신청' }}
-          </Button>
-        </div>
-      </FieldGroup>
+        <Button type="submit" :disabled="isPending">
+          {{ isPending ? '신청 중…' : '신청' }}
+        </Button>
+      </div>
     </form>
   </section>
 </template>
