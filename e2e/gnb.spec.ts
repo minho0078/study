@@ -17,16 +17,16 @@ test('빈 검색어로는 이동하지 않는다', async ({ page }) => {
   await expect(page).toHaveURL('/')
 })
 
-test('GNB 검색 메뉴의 하위 메뉴로 메인과 검색 화면을 오갈 수 있다', async ({ page }) => {
+test('GNB 탐색 메뉴로 검색 화면에 가고 로고로 메인에 돌아온다', async ({ page }) => {
   const gnb = page.getByRole('navigation', { name: '주 메뉴' })
 
   await page.goto('/')
-  await gnb.getByRole('button', { name: '검색' }).click()
-  await page.getByRole('link', { name: '검색 결과' }).click()
+  await gnb.getByRole('button', { name: '탐색' }).click()
+  await expect(page.getByRole('link', { name: '메인' })).toHaveCount(0)
+  await page.getByRole('link', { name: '에스테이트 탐색' }).click()
   await expect(page).toHaveURL(/\/search$/)
 
-  await gnb.getByRole('button', { name: '검색' }).click()
-  await page.getByRole('link', { name: '메인' }).click()
+  await page.getByRole('link', { name: 'Portal' }).click()
   await expect(page).toHaveURL('/')
 })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 상단 GNB가 있는 레이아웃
-import { ClipboardList, House, KeyRound, ListTree } from '@lucide/vue'
+import { ClipboardList, KeyRound, ListTree } from '@lucide/vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { AppGnb, type NavItem } from '@/components/common'
 import { useCurrentUser } from '@/composables/useCurrentUser'
@@ -13,17 +13,11 @@ const user = useCurrentUser()
 
 const menus: NavItem[] = [
   {
-    title: '검색',
+    title: '탐색',
     description: '필요한 데이터를 찾아보세요',
     items: [
       {
-        title: '메인',
-        to: { name: 'main' },
-        icon: House,
-        description: '검색어로 데이터 찾기',
-      },
-      {
-        title: '검색 결과',
+        title: '에스테이트 탐색',
         to: { name: 'search' },
         icon: ListTree,
         description: 'Zone부터 컬럼까지 트리로 보기',
