@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import type { PermissionType } from '@/api/permissionRequests'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -21,7 +20,6 @@ interface GrantedPermission {
   path: string[]
   /** 데이터 종류 (예: Zone, Table) */
   dataType: string
-  types: PermissionType[]
   /** 사용 기간 (YYYY-MM-DD, 종료일 포함) */
   startDate: string
   endDate: string
@@ -34,7 +32,6 @@ const permissions: GrantedPermission[] = [
     target: 'zone1.platform1.commerce.sales.orders',
     path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'],
     dataType: 'Table',
-    types: ['read'],
     startDate: '2026-12-18',
     endDate: '2027-03-31',
   },
@@ -43,7 +40,6 @@ const permissions: GrantedPermission[] = [
     target: 'zone2.platform1.crm',
     path: ['zone2', 'platform1', 'crm'],
     dataType: 'Database',
-    types: ['read'],
     startDate: '2026-12-10',
     endDate: '2027-01-10',
   },
@@ -52,14 +48,10 @@ const permissions: GrantedPermission[] = [
     target: 'zone1.platform1.commerce.sales.daily_sales',
     path: ['zone1', 'platform1', 'commerce', 'sales', 'daily_sales'],
     dataType: 'Table',
-    types: ['read', 'write'],
     startDate: '2026-09-01',
     endDate: '2026-11-30',
   },
 ]
-
-const typeLabel: Record<PermissionType, string> = { read: '조회', write: '수정' }
-const formatTypes = (types: PermissionType[]) => types.map((type) => typeLabel[type]).join(', ')
 
 /** 만료가 이만큼 남으면 남은 날짜를 표시 */
 const EXPIRING_DAYS = 30
@@ -98,19 +90,11 @@ const allChecked = computed({
   set: (value) => (checked.value = value ? rows.map((row) => row.id) : []),
 })
 
-/** 체크한 데이터와 권한 종류를 채운 권한 신청 화면 */
-const extendRoute = computed<RouteLocationRaw>(() => {
-  const selected = rows.filter((row) => checked.value.includes(row.id))
-  const types = selected[0]?.types ?? []
-  // 신청 화면은 모든 데이터에 같은 권한을 신청하므로, 종류가 서로 다르면 넘기지 않고 직접 고르게 함
-  const sameTypes = selected.every(
-    (row) => row.types.length === types.length && row.types.every((type) => types.includes(type)),
-  )
-  return {
-    name: 'permission-request',
-    query: { target: selected.map((row) => row.target), type: sameTypes ? types : [] },
-  }
-})
+/** 체크한 데이터를 채운 권한 신청 화면 */
+const extendRoute = computed<RouteLocationRaw>(() => ({
+  name: 'permission-request',
+  query: { target: rows.filter((row) => checked.value.includes(row.id)).map((row) => row.target) },
+}))
 </script>
 
 <template>
@@ -138,7 +122,6 @@ const extendRoute = computed<RouteLocationRaw>(() => {
               </label>
             </TableHead>
             <TableHead>대상 데이터</TableHead>
-            <TableHead class="w-28 max-md:hidden">권한</TableHead>
             <TableHead class="w-56 max-md:hidden">사용 기간</TableHead>
             <TableHead class="w-28 pr-6 text-right">상태</TableHead>
           </TableRow>
@@ -167,12 +150,10 @@ const extendRoute = computed<RouteLocationRaw>(() => {
               <span class="font-medium">{{ row.path.at(-1) }}</span>
               <span class="text-muted-foreground ml-2">{{ row.dataType }}</span>
               <!-- 좁은 화면에서는 숨긴 열의 내용을 아래에 표시 -->
-              <div class="text-muted-foreground mt-1 md:hidden">
-                <p>{{ formatTypes(row.types) }}</p>
-                <p class="whitespace-nowrap">{{ row.startDate }} ~ {{ row.endDate }}</p>
-              </div>
+              <p class="text-muted-foreground mt-1 whitespace-nowrap md:hidden">
+                {{ row.startDate }} ~ {{ row.endDate }}
+              </p>
             </TableCell>
-            <TableCell class="max-md:hidden">{{ formatTypes(row.types) }}</TableCell>
             <TableCell class="text-muted-foreground max-md:hidden">
               {{ row.startDate }} ~ {{ row.endDate }}
             </TableCell>
@@ -185,7 +166,7 @@ const extendRoute = computed<RouteLocationRaw>(() => {
               </span>
             </TableCell>
           </TableRow>
-          <TableEmpty v-if="!rows.length" :colspan="5">보유한 권한이 없습니다.</TableEmpty>
+          <TableEmpty v-if="!rows.length" :colspan="4">보유한 권한이 없습니다.</TableEmpty>
         </TableBody>
       </Table>
       <div

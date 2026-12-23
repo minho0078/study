@@ -1,12 +1,8 @@
 import { http } from './http'
 
-export type PermissionType = 'read' | 'write'
-
 export interface PermissionRequest {
-  /** 권한을 받을 데이터 목록. 모두 같은 권한·기간·사유로 신청 (탐색 트리 항목의 id, 예: zone1.platform1.commerce.sales.orders) */
+  /** 권한을 받을 데이터 목록. 권한은 종류를 나누지 않고, 기간과 사유는 모두 같음 (탐색 트리 항목의 id, 예: zone1.platform1.commerce.sales.orders) */
   targets: string[]
-  /** 신청할 권한 종류 (하나 이상) */
-  types: PermissionType[]
   /** 사용 기간 (YYYY-MM-DD) */
   startDate: string
   endDate: string

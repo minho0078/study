@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import type { PermissionType } from '@/api/permissionRequests'
 import {
   Table,
   TableBody,
@@ -18,7 +17,6 @@ interface MyPermission {
   id: string
   /** 권한 대상 데이터. path는 최상위 항목부터 그 데이터까지의 이름 */
   targets: { path: string[]; type: string }[]
-  types: PermissionType[]
   /** 사용 기간 (YYYY-MM-DD) */
   startDate: string
   endDate: string
@@ -36,7 +34,6 @@ const permissions: MyPermission[] = [
       { path: ['zone1', 'platform1', 'commerce', 'sales', 'daily_sales'], type: 'Table' },
       { path: ['zone2'], type: 'Zone' },
     ],
-    types: ['read', 'write'],
     startDate: '2026-12-23',
     endDate: '2027-01-31',
     reason: '연말 매출 분석',
@@ -46,7 +43,6 @@ const permissions: MyPermission[] = [
   {
     id: 'P-1003',
     targets: [{ path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'], type: 'Table' }],
-    types: ['read'],
     startDate: '2026-12-18',
     endDate: '2027-03-31',
     reason: '주문 현황 대시보드 제작',
@@ -56,7 +52,6 @@ const permissions: MyPermission[] = [
   {
     id: 'P-1002',
     targets: [{ path: ['zone2', 'platform1', 'crm'], type: 'Database' }],
-    types: ['write'],
     startDate: '2026-12-15',
     endDate: '2027-06-30',
     reason: '고객 정보 정리',
@@ -66,7 +61,6 @@ const permissions: MyPermission[] = [
   {
     id: 'P-1001',
     targets: [{ path: ['zone2', 'platform1', 'crm'], type: 'Database' }],
-    types: ['read'],
     startDate: '2026-12-10',
     endDate: '2027-01-10',
     reason: '고객 분석',
@@ -74,9 +68,6 @@ const permissions: MyPermission[] = [
     requestedAt: '2026-12-10',
   },
 ]
-
-const typeLabel: Record<PermissionType, string> = { read: '조회', write: '수정' }
-const formatTypes = (types: PermissionType[]) => types.map((type) => typeLabel[type]).join(', ')
 
 const statusLabel: Record<PermissionStatus, string> = {
   pending: '검토 중',
@@ -139,7 +130,6 @@ function toggle(id: string) {
         <TableHeader>
           <TableRow class="bg-muted/50 hover:bg-muted/50">
             <TableHead class="pl-6">대상 데이터</TableHead>
-            <TableHead class="w-28 max-md:hidden">권한</TableHead>
             <TableHead class="w-56 max-md:hidden">사용 기간</TableHead>
             <TableHead class="w-28 max-md:hidden">신청일</TableHead>
             <TableHead class="w-24 pr-6 text-right">상태</TableHead>
@@ -172,7 +162,6 @@ function toggle(id: string) {
                   </span>
                 </button>
               </TableCell>
-              <TableCell class="max-md:hidden">{{ formatTypes(permission.types) }}</TableCell>
               <TableCell class="text-muted-foreground max-md:hidden">
                 {{ permission.startDate }} ~ {{ permission.endDate }}
               </TableCell>
@@ -194,7 +183,7 @@ function toggle(id: string) {
               :id="`detail-${permission.id}`"
               class="hover:bg-transparent"
             >
-              <TableCell :colspan="5" class="pt-0 pr-6 pb-5 pl-11 whitespace-normal">
+              <TableCell :colspan="4" class="pt-0 pr-6 pb-5 pl-11 whitespace-normal">
                 <ul aria-label="대상 데이터" class="divide-y rounded-md border">
                   <li
                     v-for="target in permission.targets"
@@ -213,8 +202,6 @@ function toggle(id: string) {
                 <dl
                   class="[&_dt]:text-muted-foreground mt-3 grid grid-cols-[5rem_1fr] gap-y-1 break-words"
                 >
-                  <dt class="md:hidden">권한</dt>
-                  <dd class="md:hidden">{{ formatTypes(permission.types) }}</dd>
                   <dt class="md:hidden">사용 기간</dt>
                   <dd class="md:hidden">{{ permission.startDate }} ~ {{ permission.endDate }}</dd>
                   <dt class="md:hidden">신청일</dt>
@@ -227,7 +214,7 @@ function toggle(id: string) {
               </TableCell>
             </TableRow>
           </template>
-          <TableEmpty v-if="!rows.length" :colspan="5">
+          <TableEmpty v-if="!rows.length" :colspan="4">
             {{ filter === 'all' ? '신청한 권한이 없습니다.' : '해당하는 신청이 없습니다.' }}
           </TableEmpty>
         </TableBody>

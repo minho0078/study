@@ -11,11 +11,6 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
-const permissionTypes = [
-  { value: 'read', label: '조회' },
-  { value: 'write', label: '수정' },
-] as const
-
 /** 오늘 날짜 (사용자 PC 시간 기준 YYYY-MM-DD) */
 function today() {
   const d = new Date()
@@ -26,7 +21,6 @@ function today() {
 const schema = z
   .object({
     targets: z.array(z.string()).min(1, '대상 데이터를 선택해 주세요.'),
-    types: z.array(z.enum(['read', 'write'])).min(1, '권한 종류를 하나 이상 선택해 주세요.'),
     startDate: z
       .string()
       .min(1, '시작일을 선택해 주세요.')
@@ -45,7 +39,6 @@ type Form = z.infer<typeof schema>
 
 const emptyForm = (): Form => ({
   targets: [],
-  types: ['read'],
   startDate: today(),
   endDate: '',
   reason: '',
@@ -54,21 +47,13 @@ const emptyForm = (): Form => ({
 const route = useRoute()
 const router = useRouter()
 
-// 내 권한 목록에서 기간 연장으로 들어오면 데이터(?target=)와 권한 종류(?type=)를 채움
-const queryValues = (key: string) =>
-  [route.query[key]].flat().filter((value): value is string => !!value)
-const isExtension = computed(() => queryValues('target').length > 0)
+// 내 권한 목록에서 기간 연장으로 들어오면 데이터(?target=)를 채움
+const queryTargets = computed(() => [
+  ...new Set([route.query.target].flat().filter((value): value is string => !!value)),
+])
+const isExtension = computed(() => queryTargets.value.length > 0)
 
-function initialForm(): Form {
-  if (!isExtension.value) return emptyForm()
-  return {
-    ...emptyForm(),
-    targets: [...new Set(queryValues('target'))],
-    types: permissionTypes
-      .map((item) => item.value)
-      .filter((value) => queryValues('type').includes(value)),
-  }
-}
+const initialForm = (): Form => ({ ...emptyForm(), targets: [...queryTargets.value] })
 
 const form = ref(initialForm())
 // 신청을 한 번 누른 뒤부터 오류를 표시하고, 입력을 고치면 바로 갱신
@@ -101,7 +86,7 @@ watch(treeData, removeUnknownTargets, { immediate: true })
 
 // 같은 화면에서 주소만 바뀌면(GNB의 권한 신청을 누른 경우 등) 양식을 새로 채움
 watch(
-  () => JSON.stringify([queryValues('target'), queryValues('type')]),
+  () => JSON.stringify(queryTargets.value),
   () => {
     if (route.name !== 'permission-request') return
     form.value = initialForm()
@@ -146,7 +131,7 @@ function submit() {
         <div class="space-y-1">
           <h2 class="font-semibold">데이터</h2>
           <p class="text-muted-foreground text-sm break-keep">
-            필요한 데이터와 권한을 알려 주세요.
+            권한이 필요한 데이터를 골라 주세요.
           </p>
         </div>
         <FieldGroup>
@@ -163,37 +148,6 @@ function submit() {
               @retry="refetchTree()"
             />
             <FieldError :errors="errors.targets" />
-          </Field>
-
-          <Field aria-labelledby="type-label" :data-invalid="!!errors.types">
-            <span id="type-label" class="text-sm font-medium">권한 종류</span>
-            <div class="text-foreground flex gap-6">
-              <label
-                v-for="item in permissionTypes"
-                :key="item.value"
-                class="flex items-center gap-2 text-sm"
-              >
-                <input
-                  v-model="form.types"
-                  type="checkbox"
-                  name="types"
-                  :aria-invalid="!!errors.types"
-                  :value="item.value"
-                  class="accent-primary size-4"
-                />
-                {{ item.label }}
-              </label>
-            </div>
-            <p v-if="form.targets.length > 1" class="text-muted-foreground text-sm">
-              선택한 데이터 {{ form.targets.length }}개에 모두 같은 권한을 신청합니다.
-            </p>
-            <p
-              v-if="isExtension && !queryValues('type').length && !form.types.length"
-              class="text-muted-foreground text-sm"
-            >
-              선택한 데이터의 기존 권한이 서로 달라 비워 두었습니다. 신청할 권한을 골라 주세요.
-            </p>
-            <FieldError :errors="errors.types" />
           </Field>
         </FieldGroup>
       </section>
