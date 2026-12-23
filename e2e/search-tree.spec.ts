@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('검색 결과 트리를 6뎁스까지 펼쳐 선택할 수 있다', async ({ page }) => {
   await page.goto('/search?q=orders')
-  const tree = page.getByRole('tree', { name: '검색 결과 트리' })
+  const tree = page.getByRole('tree', { name: '에스테이트 탐색 트리' })
 
   // 최상위(zone1)는 처음부터 펼쳐져 있음
   for (const name of ['platform1', 'commerce', 'sales', 'orders', 'order_id']) {

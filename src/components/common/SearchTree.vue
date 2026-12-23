@@ -55,7 +55,7 @@ function onSelect(node: SearchNode) {
     :get-key="(node) => node.id"
     :model-value="selectedPath.at(-1)"
     selection-behavior="replace"
-    aria-label="검색 결과 트리"
+    aria-label="에스테이트 탐색 트리"
     class="flex flex-col gap-0.5 text-sm"
   >
     <TreeItem

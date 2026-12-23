@@ -66,7 +66,7 @@ const nodeRoute = (node: SearchNode): RouteLocationRaw => ({
 
 const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
   {
-    title: '검색',
+    title: '에스테이트 탐색',
     to: { name: 'search', query: keyword.value ? { q: keyword.value } : {} },
   },
   ...selectedPath.value.map((node, index) => ({
@@ -90,7 +90,7 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
     <Sidebar class="top-16 h-[calc(100svh-4rem)]">
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>검색 결과</SidebarGroupLabel>
+          <SidebarGroupLabel>에스테이트 탐색</SidebarGroupLabel>
           <SidebarGroupContent>
             <SearchTree
               v-if="tree.length"
