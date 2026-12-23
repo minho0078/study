@@ -175,7 +175,7 @@ useEventListener('keydown', (event) => {
         >
           {{ openItem.description }}
         </p>
-        <ul class="-mx-3 grid gap-x-5 gap-y-1 md:grid-cols-2">
+        <ul class="-mx-3 grid gap-x-2 gap-y-1 md:grid-cols-[repeat(auto-fill,18rem)]">
           <li v-for="(sub, index) in openItem.items" :key="sub.title">
             <!-- 현재 화면을 다시 누르면 라우트가 바뀌지 않으므로 직접 닫음 -->
             <RouterLink
