@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { permissionRequestApi, type PermissionStatus } from '@/api/permissionRequests'
-import { SortableTableHead, type SortDirection } from '@/components/common'
+import { ListPagination, SortableTableHead, type SortDirection } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { usePagination } from '@/composables/usePagination'
 
 const { data, error, isPending, refetch } = useQuery({
   queryKey: ['permission-requests'],
@@ -66,6 +67,9 @@ const sortedRows = computed(() => {
     return sign * (statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status)) || -byDate
   })
 })
+
+const { page, pagedRows } = usePagination(sortedRows)
+watch([filter, sort], () => (page.value = 1))
 
 /** 펼쳐 둔 신청의 id */
 const opened = ref<string[]>([])
@@ -125,7 +129,7 @@ function toggle(id: string) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <template v-for="permission in sortedRows" :key="permission.id">
+          <template v-for="permission in pagedRows" :key="permission.id">
             <!-- 버튼을 누른 클릭도 줄까지 전달되므로 여기서만 처리 -->
             <TableRow
               class="cursor-pointer has-aria-expanded:bg-transparent has-aria-expanded:hover:bg-muted/50"
@@ -226,6 +230,7 @@ function toggle(id: string) {
           </TableEmpty>
         </TableBody>
       </Table>
+      <ListPagination v-model:page="page" :total="rows.length" inset />
     </div>
   </section>
 </template>

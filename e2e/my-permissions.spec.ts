@@ -24,15 +24,15 @@ test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', asy
 test('상태별로 골라 볼 수 있다', async ({ page }) => {
   await page.goto('/data/my-permissions')
   const requests = page.getByRole('cell').getByRole('button')
-  await expect(requests).toHaveCount(4)
+  await expect(requests).toHaveCount(10)
 
-  await page.getByRole('button', { name: '승인 2' }).click()
-  await expect(page.getByRole('button', { name: '승인 2' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(requests).toHaveCount(2)
+  await page.getByRole('button', { name: '승인 8' }).click()
+  await expect(page.getByRole('button', { name: '승인 8' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(requests).toHaveCount(8)
   await expect(page.getByRole('cell', { name: '검토 중' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: '전체 4' }).click()
-  await expect(requests).toHaveCount(4)
+  await page.getByRole('button', { name: '전체 12' }).click()
+  await expect(requests).toHaveCount(10)
 })
 
 test('좁은 화면에서는 숨긴 항목을 펼친 영역에서 볼 수 있다', async ({ page }) => {
@@ -54,14 +54,14 @@ test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', asyn
   const reapply = page.getByRole('link', { name: '재신청' })
 
   // 반려가 아닌 신청에는 버튼이 없음
-  for (const name of ['검토 중 1', '승인 2']) {
+  for (const name of ['검토 중 1', '승인 8']) {
     await page.getByRole('button', { name }).click()
     await page.getByRole('cell').getByRole('button').first().click()
     await expect(page.getByRole('list', { name: '대상 데이터' })).toHaveCount(1)
     await expect(reapply).toHaveCount(0)
   }
 
-  await page.getByRole('button', { name: '반려 1' }).click()
+  await page.getByRole('button', { name: '반려 3' }).click()
   await page.getByRole('cell').getByRole('button', { name: 'crm' }).click()
   await reapply.click()
   await expect(page).toHaveURL('/data/permission-request?reapply=P-1002')
@@ -108,30 +108,36 @@ test('신청일과 상태로 정렬할 수 있다', async ({ page }) => {
   const dates = page.getByRole('cell', { name: /^\d{4}-\d{2}-\d{2}$/ })
   const dateHeader = page.getByRole('columnheader', { name: '신청일' })
   const statusHeader = page.getByRole('columnheader', { name: '상태' })
-  await expect(dates).toHaveText(['2026-12-22', '2026-12-18', '2026-12-15', '2026-12-10'])
+  // 첫 페이지의 앞 4건
+  const expectDates = async (expected: string[]) => {
+    for (const [index, date] of expected.entries()) {
+      await expect(dates.nth(index)).toHaveText(date)
+    }
+  }
+  await expectDates(['2026-12-22', '2026-12-18', '2026-12-15', '2026-12-10'])
 
   await dateHeader.getByRole('button').click()
   await expect(dateHeader).toHaveAttribute('aria-sort', 'ascending')
-  await expect(dates).toHaveText(['2026-12-10', '2026-12-15', '2026-12-18', '2026-12-22'])
+  await expectDates(['2026-07-03', '2026-07-20', '2026-07-31', '2026-08-19'])
   await dateHeader.getByRole('button').click()
   await expect(dateHeader).toHaveAttribute('aria-sort', 'descending')
-  await expect(dates).toHaveText(['2026-12-22', '2026-12-18', '2026-12-15', '2026-12-10'])
+  await expectDates(['2026-12-22', '2026-12-18', '2026-12-15', '2026-12-10'])
 
   // 검토 중, 승인(최근 신청부터), 반려
   await statusHeader.getByRole('button').click()
   await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending')
   await expect(dateHeader).toHaveAttribute('aria-sort', 'none')
-  await expect(dates).toHaveText(['2026-12-22', '2026-12-18', '2026-12-10', '2026-12-15'])
+  await expectDates(['2026-12-22', '2026-12-18', '2026-12-10', '2026-11-12'])
   await statusHeader.getByRole('button').click()
-  await expect(dates).toHaveText(['2026-12-15', '2026-12-18', '2026-12-10', '2026-12-22'])
+  await expectDates(['2026-12-15', '2026-11-20', '2026-10-30', '2026-12-18'])
 
   // 펼친 내용은 그 신청 바로 아래에 있고, 상태별로 골라도 정렬이 유지됨
-  await page.getByRole('button', { name: '승인 2' }).click()
+  await page.getByRole('button', { name: '승인 8' }).click()
   await dateHeader.getByRole('button').click()
-  await expect(dates).toHaveText(['2026-12-10', '2026-12-18'])
+  await expectDates(['2026-07-03', '2026-07-20'])
   await page.getByRole('cell').getByRole('button', { name: 'orders' }).click()
   await dateHeader.getByRole('button').click()
-  await expect(dates).toHaveText(['2026-12-18', '2026-12-10'])
+  await expectDates(['2026-12-18', '2026-12-10'])
   await expect(page.locator('tbody tr').nth(1)).toContainText('P-1003')
 })
 
@@ -141,7 +147,7 @@ test('상태 정렬은 전체 탭에서만 할 수 있다', async ({ page }) => 
   const statusSort = statusHeader.getByRole('button')
   await statusSort.click()
 
-  for (const name of ['검토 중 1', '승인 2', '반려 1']) {
+  for (const name of ['검토 중 1', '승인 8', '반려 3']) {
     await page.getByRole('button', { name }).click()
     await expect(statusHeader).toBeVisible()
     await expect(statusSort).toHaveCount(0)
@@ -151,6 +157,32 @@ test('상태 정렬은 전체 탭에서만 할 수 있다', async ({ page }) => 
   }
 
   // 전체로 돌아오면 고른 정렬이 유지됨
-  await page.getByRole('button', { name: '전체 4' }).click()
+  await page.getByRole('button', { name: '전체 12' }).click()
   await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending')
+})
+
+test('신청이 많으면 페이지로 나누고, 필터나 정렬을 바꾸면 첫 페이지로 돌아간다', async ({
+  page,
+}) => {
+  await page.goto('/data/my-permissions')
+  const dates = page.getByRole('cell', { name: /^\d{4}-\d{2}-\d{2}$/ })
+  const pagination = page.getByRole('navigation', { name: '페이지 이동' })
+  const second = pagination.getByRole('button', { name: '2페이지' })
+  await expect(dates).toHaveCount(10)
+
+  await second.click()
+  await expect(second).toHaveAttribute('aria-current', 'page')
+  await expect(dates).toHaveText(['2026-07-20', '2026-07-03'])
+
+  await page.getByRole('columnheader', { name: '신청일' }).getByRole('button').click()
+  await expect(dates).toHaveCount(10)
+  await expect(dates.first()).toHaveText('2026-07-03')
+
+  // 한 페이지에 다 보이면 페이지 이동을 표시하지 않음
+  await second.click()
+  await page.getByRole('button', { name: '승인 8' }).click()
+  await expect(dates).toHaveCount(8)
+  await expect(pagination).toHaveCount(0)
+  await page.getByRole('button', { name: '전체 12' }).click()
+  await expect(dates).toHaveCount(10)
 })

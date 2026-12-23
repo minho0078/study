@@ -76,6 +76,114 @@ const sampleRequests: PermissionRequestDetail[] = [
     status: 'active',
     requestedAt: '2026-12-10',
   },
+  {
+    id: 'P-1000',
+    targets: [{ id: 'zone1.platform2', path: ['zone1', 'platform2'], type: 'Platform' }],
+    startDate: '2026-11-23',
+    endDate: '2027-05-31',
+    reason: '신규 플랫폼 검토',
+    status: 'reject',
+    requestedAt: '2026-11-20',
+  },
+  {
+    id: 'P-0999',
+    targets: [
+      {
+        id: 'zone1.platform1.commerce.sales',
+        path: ['zone1', 'platform1', 'commerce', 'sales'],
+        type: 'Schema',
+      },
+    ],
+    startDate: '2026-11-13',
+    endDate: '2027-05-31',
+    reason: '매출 지표 정리',
+    status: 'active',
+    requestedAt: '2026-11-12',
+  },
+  {
+    id: 'P-0998',
+    targets: [{ id: 'zone2', path: ['zone2'], type: 'Zone' }],
+    startDate: '2026-11-01',
+    endDate: '2027-10-31',
+    reason: '분석 환경 점검',
+    status: 'reject',
+    requestedAt: '2026-10-30',
+  },
+  {
+    id: 'P-0997',
+    targets: [
+      {
+        id: 'zone1.platform1.commerce',
+        path: ['zone1', 'platform1', 'commerce'],
+        type: 'Database',
+      },
+    ],
+    startDate: '2026-10-08',
+    endDate: '2027-04-07',
+    reason: '상품 판매 분석',
+    status: 'active',
+    requestedAt: '2026-10-08',
+  },
+  {
+    id: 'P-0996',
+    targets: [
+      {
+        id: 'zone2.platform1.marketing.campaign.campaigns',
+        path: ['zone2', 'platform1', 'marketing', 'campaign', 'campaigns'],
+        type: 'Table',
+      },
+    ],
+    startDate: '2026-08-20',
+    endDate: '2027-02-19',
+    reason: '캠페인 성과 분석',
+    status: 'active',
+    requestedAt: '2026-08-19',
+  },
+  {
+    id: 'P-0995',
+    targets: [
+      {
+        id: 'zone2.platform1.marketing.campaign.coupons',
+        path: ['zone2', 'platform1', 'marketing', 'campaign', 'coupons'],
+        type: 'Table',
+      },
+    ],
+    startDate: '2026-08-03',
+    endDate: '2027-08-02',
+    reason: '쿠폰 사용률 분석',
+    status: 'active',
+    requestedAt: '2026-07-31',
+  },
+  {
+    id: 'P-0994',
+    targets: [
+      {
+        id: 'zone2.platform1.marketing.campaign.events',
+        path: ['zone2', 'platform1', 'marketing', 'campaign', 'events'],
+        type: 'Table',
+      },
+    ],
+    startDate: '2026-07-21',
+    endDate: '2027-01-20',
+    reason: '이벤트 효과 분석',
+    status: 'active',
+    requestedAt: '2026-07-20',
+  },
+  {
+    id: 'P-0993',
+    targets: [
+      {
+        id: 'zone2.platform1.marketing.campaign.segments',
+        path: ['zone2', 'platform1', 'marketing', 'campaign', 'segments'],
+        type: 'Table',
+      },
+    ],
+    startDate: '2026-07-06',
+    endDate: '2026-12-31',
+    reason: '고객 분류 기준 확인',
+    status: 'active',
+    requestedAt: '2026-07-03',
+  },
 ]
 
 // TODO: 백엔드 API가 정해지면 주소와 요청 형식을 맞출 것

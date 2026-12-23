@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { SortableTableHead, type SortDirection } from '@/components/common'
+import { ListPagination, SortableTableHead, type SortDirection } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { usePagination } from '@/composables/usePagination'
 
 interface GrantedPermission {
   id: string
@@ -29,7 +30,7 @@ interface GrantedPermission {
 // TODO: 보유 권한 조회 API가 준비되면 useQuery 조회로 교체 (지금은 샘플 데이터)
 const permissions: GrantedPermission[] = [
   {
-    id: 'G-3',
+    id: 'G-12',
     target: 'zone1.platform1.commerce.sales.orders',
     path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'],
     dataType: 'Table',
@@ -37,7 +38,7 @@ const permissions: GrantedPermission[] = [
     endDate: '2027-03-31',
   },
   {
-    id: 'G-2',
+    id: 'G-11',
     target: 'zone2.platform1.crm',
     path: ['zone2', 'platform1', 'crm'],
     dataType: 'Database',
@@ -45,12 +46,84 @@ const permissions: GrantedPermission[] = [
     endDate: '2027-01-10',
   },
   {
-    id: 'G-1',
+    id: 'G-10',
     target: 'zone1.platform1.commerce.sales.daily_sales',
     path: ['zone1', 'platform1', 'commerce', 'sales', 'daily_sales'],
     dataType: 'Table',
     startDate: '2026-09-01',
     endDate: '2026-11-30',
+  },
+  {
+    id: 'G-9',
+    target: 'zone2.platform1.marketing.campaign.campaigns',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'campaigns'],
+    dataType: 'Table',
+    startDate: '2026-08-20',
+    endDate: '2027-02-19',
+  },
+  {
+    id: 'G-8',
+    target: 'zone2.platform1.marketing.campaign.coupons',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'coupons'],
+    dataType: 'Table',
+    startDate: '2026-08-03',
+    endDate: '2027-08-02',
+  },
+  {
+    id: 'G-7',
+    target: 'zone2.platform1.marketing.campaign.events',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'events'],
+    dataType: 'Table',
+    startDate: '2026-07-21',
+    endDate: '2027-01-20',
+  },
+  {
+    id: 'G-6',
+    target: 'zone2.platform1.marketing.campaign.segments',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'segments'],
+    dataType: 'Table',
+    startDate: '2026-07-06',
+    endDate: '2026-12-31',
+  },
+  {
+    id: 'G-5',
+    target: 'zone2.platform1.marketing.campaign.banners',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'banners'],
+    dataType: 'Table',
+    startDate: '2026-06-15',
+    endDate: '2027-06-14',
+  },
+  {
+    id: 'G-4',
+    target: 'zone2.platform1.marketing.campaign.clicks',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'clicks'],
+    dataType: 'Table',
+    startDate: '2026-06-01',
+    endDate: '2026-08-31',
+  },
+  {
+    id: 'G-3',
+    target: 'zone2.platform1.marketing.campaign.impressions',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'impressions'],
+    dataType: 'Table',
+    startDate: '2026-05-18',
+    endDate: '2027-05-17',
+  },
+  {
+    id: 'G-2',
+    target: 'zone2.platform1.marketing.campaign.signups',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'signups'],
+    dataType: 'Table',
+    startDate: '2026-05-04',
+    endDate: '2027-05-03',
+  },
+  {
+    id: 'G-1',
+    target: 'zone2.platform1.marketing.campaign.referrals',
+    path: ['zone2', 'platform1', 'marketing', 'campaign', 'referrals'],
+    dataType: 'Table',
+    startDate: '2026-04-13',
+    endDate: '2026-10-12',
   },
 ]
 
@@ -99,12 +172,23 @@ const sortedRows = computed(() => {
   )
 })
 
-/** 체크한 권한의 id */
+const { page, pagedRows } = usePagination(sortedRows)
+watch(sortDirection, () => (page.value = 1))
+
+/** 체크한 권한의 id (페이지를 옮겨도 유지) */
 const checked = ref<string[]>([])
-const allChecked = computed({
-  get: () => rows.length > 0 && checked.value.length === rows.length,
-  set: (value) => (checked.value = value ? rows.map((row) => row.id) : []),
+/** 현재 페이지의 권한을 모두 체크했는지. 보이지 않는 권한까지 신청되지 않도록 현재 페이지만 바꿈 */
+const pageIds = computed(() => pagedRows.value.map((row) => row.id))
+const pageChecked = computed({
+  get: () => pageIds.value.length > 0 && pageIds.value.every((id) => checked.value.includes(id)),
+  set: (value) => {
+    const others = checked.value.filter((id) => !pageIds.value.includes(id))
+    checked.value = value ? [...others, ...pageIds.value] : others
+  },
 })
+const pagePartlyChecked = computed(
+  () => !pageChecked.value && pageIds.value.some((id) => checked.value.includes(id)),
+)
 
 /** 체크한 데이터를 채운 권한 신청 화면 */
 const extendRoute = computed<RouteLocationRaw>(() => ({
@@ -128,10 +212,10 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
               <!-- 체크박스 주변까지 눌리도록 칸 전체를 label로 사용 -->
               <label class="flex h-10 cursor-pointer items-center pl-6">
                 <input
-                  v-model="allChecked"
+                  v-model="pageChecked"
                   type="checkbox"
-                  aria-label="전체 선택"
-                  :indeterminate="checked.length > 0 && !allChecked"
+                  aria-label="이 페이지 전체 선택"
+                  :indeterminate="pagePartlyChecked"
                   :disabled="!rows.length"
                   class="accent-primary size-4"
                 />
@@ -151,7 +235,7 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
         </TableHeader>
         <TableBody>
           <TableRow
-            v-for="row in sortedRows"
+            v-for="row in pagedRows"
             :key="row.id"
             :data-state="checked.includes(row.id) ? 'selected' : undefined"
           >
@@ -192,6 +276,7 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
           <TableEmpty v-if="!rows.length" :colspan="4">보유한 권한이 없습니다.</TableEmpty>
         </TableBody>
       </Table>
+      <ListPagination v-model:page="page" :total="rows.length" inset />
       <div
         v-if="checked.length"
         class="bg-muted/50 flex items-center justify-between gap-4 border-t py-2 pr-4 pl-6"

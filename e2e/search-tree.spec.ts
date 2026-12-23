@@ -45,3 +45,26 @@ test('검색어 없이 들어오면 전체 트리를 둘러볼 수 있다', asyn
   await expect(page).toHaveURL('/search?node=zone1')
   await expect(page.locator('h2')).toContainText('zone1')
 })
+
+test('하위 항목이 많으면 페이지로 나누고, 새로고침과 뒤로 가기에도 유지된다', async ({ page }) => {
+  await page.goto('/search?node=zone2.platform1.marketing.campaign')
+  const links = page.getByRole('cell').getByRole('link')
+  await expect(links).toHaveCount(10)
+  await page.getByRole('button', { name: '2페이지' }).click()
+  await expect(links).toHaveText(['push_messages', 'email_logs'])
+  await expect(page).toHaveURL(/node=zone2\.platform1\.marketing\.campaign&page=2$/)
+  await page.reload()
+  await expect(links).toHaveText(['push_messages', 'email_logs'])
+
+  // 다른 항목으로 이동하면 페이지가 남지 않고, 뒤로 가면 보던 페이지로 돌아옴
+  await links.first().click()
+  await expect(page).toHaveURL(/push_messages$/)
+  await page.goBack()
+  await expect(links).toHaveText(['push_messages', 'email_logs'])
+
+  // 없는 페이지는 마지막 페이지로, 잘못된 값은 첫 페이지로 표시
+  await page.goto('/search?node=zone2.platform1.marketing.campaign&page=99')
+  await expect(links).toHaveCount(2)
+  await page.goto('/search?node=zone2.platform1.marketing.campaign&page=abc')
+  await expect(links).toHaveCount(10)
+})

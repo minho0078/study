@@ -5,7 +5,13 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { findNodePath, searchApi, type SearchNode } from '@/api/search'
-import { PageHeader, SearchForm, SearchTree, type BreadcrumbEntry } from '@/components/common'
+import {
+  ListPagination,
+  PageHeader,
+  SearchForm,
+  SearchTree,
+  type BreadcrumbEntry,
+} from '@/components/common'
 import {
   Sidebar,
   SidebarContent,
@@ -23,11 +29,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { usePagination } from '@/composables/usePagination'
 
 const route = useRoute()
 const router = useRouter()
 
-// 검색어(?q=)와 선택한 항목(?node=)은 URL을 기준으로 사용
+// 검색어(?q=), 선택한 항목(?node=), 목록 페이지(?page=)는 URL을 기준으로 사용
 // → 새로고침·뒤로 가기·주소 공유 시에도 유지됨
 const queryValue = (key: string) => {
   const value = route.query[key]
@@ -48,6 +55,15 @@ const selected = computed(() => selectedPath.value.at(-1))
 
 // 본문 목록: 선택한 항목의 하위 항목 (선택 전에는 최상위 항목)
 const rows = computed(() => (selected.value ? (selected.value.children ?? []) : tree.value))
+
+// 다른 항목이나 검색어로 이동하는 주소에는 page가 없어 1페이지부터 표시
+const { page, pagedRows } = usePagination(
+  rows,
+  computed({
+    get: () => Number(queryValue('page')),
+    set: (value) => router.push({ query: { ...route.query, page: value > 1 ? value : undefined } }),
+  }),
+)
 
 // 검색어가 없으면 주소에 빈 ?q= 를 남기지 않음
 const keywordQuery = computed(() => (keyword.value ? { q: keyword.value } : {}))
@@ -141,7 +157,7 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow v-for="node in rows" :key="node.id">
+                <TableRow v-for="node in pagedRows" :key="node.id">
                   <TableCell class="font-medium">
                     <RouterLink :to="nodeRoute(node)" class="hover:underline">
                       {{ node.name }}
@@ -153,6 +169,7 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
                 </TableRow>
               </TableBody>
             </Table>
+            <ListPagination v-model:page="page" :total="rows.length" />
           </div>
           <p v-else class="text-muted-foreground text-sm">하위 항목이 없습니다.</p>
         </template>
