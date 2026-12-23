@@ -188,10 +188,12 @@ useEventListener('keydown', (event) => {
           {{ openItem.description }}
         </p>
         <ul class="-mx-3 grid gap-x-5 gap-y-1 md:grid-cols-2">
-          <li v-for="sub in openItem.items" :key="sub.title">
+          <li v-for="(sub, index) in openItem.items" :key="sub.title">
             <!-- 현재 화면을 다시 누르면 라우트가 바뀌지 않으므로 직접 닫음 -->
             <RouterLink
               :to="sub.to"
+              :aria-label="sub.title"
+              :aria-describedby="sub.description ? `${panelId}-${index}` : undefined"
               class="hover:bg-accent focus-visible:ring-ring flex items-center gap-4 rounded-lg p-3 outline-none focus-visible:ring-2"
               @click="close"
             >
@@ -205,7 +207,11 @@ useEventListener('keydown', (event) => {
                 <span :class="isActive(sub.to) ? 'font-bold' : 'font-semibold'">
                   {{ sub.title }}
                 </span>
-                <span v-if="sub.description" class="text-muted-foreground text-sm break-keep">
+                <span
+                  v-if="sub.description"
+                  :id="`${panelId}-${index}`"
+                  class="text-muted-foreground text-sm break-keep"
+                >
                   {{ sub.description }}
                 </span>
               </span>

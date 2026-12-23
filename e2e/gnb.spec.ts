@@ -22,11 +22,11 @@ test('GNB 검색 메뉴의 하위 메뉴로 메인과 검색 화면을 오갈 �
 
   await page.goto('/')
   await gnb.getByRole('button', { name: '검색' }).click()
-  await page.getByRole('menuitem', { name: '검색 결과' }).click()
+  await page.getByRole('link', { name: '검색 결과' }).click()
   await expect(page).toHaveURL(/\/search$/)
 
   await gnb.getByRole('button', { name: '검색' }).click()
-  await page.getByRole('menuitem', { name: '메인' }).click()
+  await page.getByRole('link', { name: '메인' }).click()
   await expect(page).toHaveURL('/')
 })
 
@@ -36,7 +36,7 @@ test('GNB Data 메뉴에서 권한 신청 화면으로 이동한다', async ({ p
     .getByRole('navigation', { name: '주 메뉴' })
     .getByRole('button', { name: 'Data' })
     .click()
-  await page.getByRole('menuitem', { name: '권한 신청', exact: true }).click()
+  await page.getByRole('link', { name: '권한 신청', exact: true }).click()
   await expect(page).toHaveURL('/data/permission-request')
   await expect(page.locator('h1')).toHaveText('권한 신청')
 })
@@ -47,7 +47,7 @@ test('GNB Data 메뉴에서 권한 신청 현황으로 이동한다', async ({ p
     .getByRole('navigation', { name: '주 메뉴' })
     .getByRole('button', { name: 'Data' })
     .click()
-  await page.getByRole('menuitem', { name: '권한 신청 현황' }).click()
+  await page.getByRole('link', { name: '권한 신청 현황' }).click()
   await expect(page).toHaveURL('/data/my-permissions')
   await expect(page.locator('h1')).toHaveText('권한 신청 현황')
 
@@ -68,4 +68,34 @@ test('권한 신청과 권한 신청 현황의 타이틀 위치가 같다', asyn
   const status = await page.locator('h1').boundingBox()
 
   expect({ x: status?.x, y: status?.y }).toEqual({ x: request?.x, y: request?.y })
+})
+
+test('GNB 메가메뉴는 Esc를 누르거나 바깥을 누르면 닫힌다', async ({ page }) => {
+  await page.goto('/')
+  const trigger = page
+    .getByRole('navigation', { name: '주 메뉴' })
+    .getByRole('button', { name: 'Data' })
+  const link = page.getByRole('link', { name: '권한 신청 현황' })
+
+  await trigger.click()
+  await expect(link).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(link).toBeHidden()
+  await expect(trigger).toBeFocused()
+
+  await trigger.click()
+  await expect(link).toBeVisible()
+  await page.getByRole('searchbox', { name: '검색어' }).click()
+  await expect(link).toBeHidden()
+})
+
+test('Ctrl+K로 상단 검색창에서 검색할 수 있다', async ({ page }) => {
+  await page.goto('/')
+  const search = page.getByRole('searchbox', { name: '데이터 검색' })
+  await expect(search).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await expect(search).toBeFocused()
+  await page.keyboard.type('orders')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/search?q=orders')
 })
