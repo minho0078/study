@@ -1,5 +1,6 @@
 import type { GrantedPermission } from '@/api/grantedPermissions'
 import type { PermissionStatus } from '@/api/permissionRequests'
+import type { SearchNode } from '@/api/search'
 
 /** 상태 배지의 글자와 색 */
 export interface StatusBadge {
@@ -61,4 +62,42 @@ export function getGrantedStatus({ startDate, endDate }: GrantedPermission): Gra
     label: '사용 중',
     class: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   }
+}
+
+/** 같은 데이터를 쓸 수 있는 두 권한 중 화면에 표시할 것. 지금 쓸 수 있는 권한을 먼저, 그다음 더 오래 남은 권한 */
+function preferred(a: GrantedPermission | undefined, b: GrantedPermission | undefined) {
+  if (!a || !b) return a ?? b
+  const started = (permission: GrantedPermission) => daysUntil(permission.startDate) <= 0
+  if (started(a) !== started(b)) return started(a) ? a : b
+  return a.endDate >= b.endDate ? a : b
+}
+
+/**
+ * 이미 갖고 있거나 신청 중인 트리 항목의 상태. 둘 다 해당하면 갖고 있는 상태를 표시
+ * 상위 데이터의 권한이나 신청은 하위 데이터에도 적용되고, 만료된 권한은 없는 것으로 봄
+ */
+export function getTreeStatus(
+  tree: SearchNode[],
+  permissions: GrantedPermission[],
+  pendingIds: string[],
+) {
+  const owned = new Map<string, GrantedPermission>()
+  for (const permission of permissions) {
+    if (getGrantedStatus(permission).expired) continue
+    owned.set(permission.target, preferred(owned.get(permission.target), permission)!)
+  }
+  const pending = new Set(pendingIds)
+
+  const result = new Map<string, StatusBadge>()
+  const visit = (nodes: SearchNode[], parent?: GrantedPermission, parentPending = false) => {
+    for (const node of nodes) {
+      const permission = preferred(owned.get(node.id), parent)
+      const isPending = parentPending || pending.has(node.id)
+      if (permission) result.set(node.id, getGrantedStatus(permission))
+      else if (isPending) result.set(node.id, requestStatus.pending)
+      visit(node.children ?? [], permission, isPending)
+    }
+  }
+  visit(tree)
+  return result
 }

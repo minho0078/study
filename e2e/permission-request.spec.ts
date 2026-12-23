@@ -133,10 +133,11 @@ test('좁은 화면에서도 선택한 데이터의 이름은 잘리지 않는�
   await page.setViewportSize({ width: 390, height: 850 })
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  for (const name of ['daily_sales', 'commerce', 'zone2']) await toggleCheck(page, name)
+  await treeItem(page, 'platform1').last().click()
+  for (const name of ['daily_sales', 'crm']) await toggleCheck(page, name)
   await done(page)
 
-  for (const name of ['orders', 'daily_sales', 'commerce', 'zone2']) {
+  for (const name of ['orders', 'daily_sales', 'crm']) {
     const label = selected(page).getByText(name, { exact: true })
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true)
   }
@@ -187,9 +188,10 @@ test('이미 갖고 있거나 신청 중인 데이터는 상태가 보이고 고
   await expect(treeItem(page, 'crm 18일 남음')).toBeVisible()
 
   // 상위 데이터와 만료된 권한은 고를 수 있음
-  await toggleCheck(page, 'sales')
   await toggleCheck(page, 'daily_sales')
-  await expect(target(page)).toContainText('2개 선택됨')
+  await expect(treeItem(page, 'daily_sales')).toHaveAttribute('aria-selected', 'true')
+  await toggleCheck(page, 'sales')
+  await expect(treeItem(page, 'sales')).toHaveAttribute('aria-selected', 'true')
 })
 
 test('기간 연장으로 채운 데이터는 갖고 있어도 빼고 다시 고를 수 있다', async ({ page }) => {
@@ -202,4 +204,46 @@ test('기간 연장으로 채운 데이터는 갖고 있어도 빼고 다시 고
   await expect(orders).toHaveAttribute('aria-selected', 'false')
   await toggleCheck(page, 'orders 사용 중')
   await expect(orders).toHaveAttribute('aria-selected', 'true')
+})
+
+test('상위 데이터를 고르면 하위 데이터는 자동으로 포함된다', async ({ page }) => {
+  await page.route(API, (route) => route.fulfill({ status: 201 }))
+  await page.goto('/data/permission-request')
+  await selectOrders(page)
+  await toggleCheck(page, 'zone2')
+  await expect(target(page)).toContainText('2개 선택됨')
+
+  // 먼저 고른 orders는 sales 하나로 합쳐지고, 하위 항목은 따로 고를 수 없음
+  await toggleCheck(page, 'sales')
+  await expect(target(page)).toContainText('2개 선택됨')
+  for (const name of ['orders', 'daily_sales']) {
+    const item = treeItem(page, `${name} (선택한 상위 데이터에 포함)`)
+    await item.locator('[data-tree-checkbox]').click()
+    await item.press('Enter')
+    await expect(item).toHaveAttribute('aria-selected', 'false')
+    await expect(item.locator('[data-tree-checkbox] svg')).toBeVisible()
+  }
+  await expect(target(page)).toContainText('2개 선택됨')
+
+  // 상위를 해제하면 하위 항목을 다시 고를 수 있음
+  await toggleCheck(page, 'sales')
+  await toggleCheck(page, 'daily_sales')
+  await expect(treeItem(page, 'daily_sales')).toHaveAttribute('aria-selected', 'true')
+  await toggleCheck(page, 'sales')
+  await done(page)
+
+  await page.getByLabel('사용 종료일').fill('2099-01-31')
+  await page.getByLabel('신청 사유').fill('매출 분석')
+  const request = page.waitForRequest(API)
+  await page.getByRole('button', { name: '신청', exact: true }).click()
+  expect((await request).postDataJSON()).toMatchObject({
+    targets: ['zone2', 'zone1.platform1.commerce.sales'],
+  })
+})
+
+test('주소로 받은 데이터도 상위 데이터 하나로 합친다', async ({ page }) => {
+  const sales = 'zone1.platform1.commerce.sales'
+  await page.goto(`/data/permission-request?target=${sales}.orders&target=${sales}`)
+  await expect(selected(page)).toHaveCount(1)
+  await expect(selected(page)).toContainText('zone1 / platform1 / commerce / sales')
 })

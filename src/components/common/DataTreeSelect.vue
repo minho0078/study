@@ -2,7 +2,7 @@
 import { ChevronDown, Search, X } from '@lucide/vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { findNodePath, type SearchNode } from '@/api/search'
+import { findNodePath, removeNestedIds, type SearchNode } from '@/api/search'
 import { Button } from '@/components/ui/button'
 import DataTree from './DataTree.vue'
 import type { TreeItemStatus } from './types'
@@ -75,7 +75,8 @@ function focusTree() {
 
 function toggle(node: SearchNode) {
   if (model.value.includes(node.id)) remove(node.id)
-  else model.value = [...model.value, node.id]
+  // 먼저 고른 하위 항목은 상위 항목 하나로 합침
+  else model.value = removeNestedIds(props.items, [...model.value, node.id])
 }
 
 function remove(id: string) {

@@ -6,12 +6,12 @@ import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { grantedPermissionApi } from '@/api/grantedPermissions'
 import { permissionRequestApi } from '@/api/permissionRequests'
-import { findNodePath, searchApi, type SearchNode } from '@/api/search'
+import { findNodePath, removeNestedIds, searchApi } from '@/api/search'
 import { DataTreeSelect, type TreeItemStatus } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { getGrantedStatus, requestStatus, type StatusBadge } from '@/lib/permissionStatus'
+import { getTreeStatus } from '@/lib/permissionStatus'
 
 /** 오늘 날짜 (사용자 PC 시간 기준 YYYY-MM-DD) */
 function today() {
@@ -88,7 +88,7 @@ function fillFromPrevious() {
     endDate: request.endDate >= today() ? request.endDate : '',
     reason: request.reason,
   }
-  removeUnknownTargets()
+  cleanTargets()
 }
 
 // 대상 데이터 트리 (에스테이트 탐색의 전체 트리와 같은 조회)
@@ -119,39 +119,22 @@ const prefilledIds = computed(() => {
 })
 
 const itemStatus = computed(() => {
-  const owned = new Map<string, StatusBadge>()
-  for (const permission of granted.data.value ?? []) {
-    const status = getGrantedStatus(permission)
-    // 만료된 권한은 다시 신청할 수 있음
-    if (!status.expired) owned.set(permission.target, status)
-  }
-  const pending = new Set(
-    (requests.data.value ?? [])
-      .filter((request) => request.status === 'pending')
-      .flatMap((request) => request.targets.map((item) => item.id)),
+  const pendingIds = (requests.data.value ?? [])
+    .filter((request) => request.status === 'pending')
+    .flatMap((request) => request.targets.map((item) => item.id))
+  const status = getTreeStatus(tree.value, granted.data.value ?? [], pendingIds)
+  return new Map<string, TreeItemStatus>(
+    [...status].map(([id, badge]) => [id, { ...badge, disabled: !prefilledIds.value.has(id) }]),
   )
-
-  // 상위 데이터의 권한이나 신청은 하위 데이터에도 적용됨
-  const result = new Map<string, TreeItemStatus>()
-  const visit = (nodes: SearchNode[], parentOwned?: StatusBadge, parentPending = false) => {
-    for (const node of nodes) {
-      const ownedStatus = owned.get(node.id) ?? parentOwned
-      const isPending = parentPending || pending.has(node.id)
-      const status = ownedStatus ?? (isPending ? requestStatus.pending : undefined)
-      if (status) result.set(node.id, { ...status, disabled: !prefilledIds.value.has(node.id) })
-      visit(node.children ?? [], ownedStatus, isPending)
-    }
-  }
-  visit(tree.value)
-  return result
 })
 
-// 미리 채운 데이터 중 트리에 없는 것(삭제된 데이터 등)은 제외
-function removeUnknownTargets() {
+// 미리 채운 데이터 중 트리에 없는 것(삭제된 데이터 등)과 상위 데이터에 포함되는 것은 제외
+function cleanTargets() {
   if (!treeData.value) return
-  form.value.targets = form.value.targets.filter((id) => findNodePath(tree.value, id).length)
+  const known = form.value.targets.filter((id) => findNodePath(tree.value, id).length)
+  form.value.targets = removeNestedIds(tree.value, known)
 }
-watch(treeData, removeUnknownTargets, { immediate: true })
+watch(treeData, cleanTargets, { immediate: true })
 watch(previous, fillFromPrevious, { immediate: true })
 
 // 같은 화면에서 주소만 바뀌면(GNB의 권한 신청을 누른 경우 등) 양식을 새로 채움
@@ -161,7 +144,7 @@ watch(
     if (route.name !== 'permission-request') return
     form.value = initialForm()
     submitted.value = false
-    removeUnknownTargets()
+    cleanTargets()
     fillFromPrevious()
   },
 )

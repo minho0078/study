@@ -199,3 +199,14 @@ export function findNodePath(nodes: SearchNode[], id: string): SearchNode[] {
   }
   return []
 }
+
+/** 상위 항목이 함께 있는 id를 뺌 (상위 항목을 고르면 하위 항목도 포함되므로) */
+export function removeNestedIds(nodes: SearchNode[], ids: string[]): string[] {
+  const all = new Set(ids)
+  return ids.filter(
+    (id) =>
+      !findNodePath(nodes, id)
+        .slice(0, -1)
+        .some((parent) => all.has(parent.id)),
+  )
+}

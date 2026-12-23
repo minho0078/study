@@ -28,8 +28,21 @@ const expanded = ref<string[]>([])
 
 const selectedNodes = computed(() => props.selectedPaths.map((path) => path.at(-1)!))
 const selectedIds = computed(() => new Set(selectedNodes.value.map((node) => node.id)))
+/** 선택한 항목의 모든 하위 항목. 상위를 고르면 자동으로 포함되므로 따로 고를 수 없음 */
+const includedIds = computed(() => {
+  const ids = new Set<string>()
+  if (!props.multiple) return ids
+  const visit = (nodes: SearchNode[] = []) => {
+    for (const node of nodes) {
+      ids.add(node.id)
+      visit(node.children)
+    }
+  }
+  selectedNodes.value.forEach((node) => visit(node.children))
+  return ids
+})
 const isLocked = ({ id }: SearchNode) =>
-  !!props.itemStatus?.get(id)?.disabled && !selectedIds.value.has(id)
+  !selectedIds.value.has(id) && (includedIds.value.has(id) || !!props.itemStatus?.get(id)?.disabled)
 
 const parentIds = (paths: SearchNode[][]) =>
   paths.flatMap((path) => path.slice(0, -1).map((node) => node.id))
@@ -121,11 +134,11 @@ function onToggle(event: TreeEvent) {
             isSelected
               ? 'bg-primary border-primary text-primary-foreground'
               : isLocked(item.value)
-                ? 'border-input bg-muted opacity-60'
+                ? 'border-input bg-muted text-muted-foreground opacity-60'
                 : 'border-input group-hover/checkbox:border-foreground/50'
           "
         >
-          <Check v-if="isSelected" class="size-3" />
+          <Check v-if="isSelected || includedIds.has(item.value.id)" class="size-3" />
         </span>
       </span>
       <component
@@ -142,6 +155,9 @@ function onToggle(event: TreeEvent) {
         :class="itemStatus.get(item.value.id)!.class"
       >
         {{ itemStatus.get(item.value.id)!.label }}
+      </span>
+      <span v-if="!isSelected && includedIds.has(item.value.id)" class="sr-only">
+        (선택한 상위 데이터에 포함)
       </span>
     </TreeItem>
   </TreeRoot>
