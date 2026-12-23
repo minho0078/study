@@ -1,24 +1,31 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronsUpDown, Search } from '@lucide/vue'
-import { onClickOutside, useEventListener } from '@vueuse/core'
+import { onClickOutside } from '@vueuse/core'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import NavUserMenu from './NavUserMenu.vue'
 import UserAvatar from './UserAvatar.vue'
 import type { NavItem, SidebarUser } from './types'
-import { useRouteActive } from './utils'
+import { useRouteActive, useSearchShortcut } from './utils'
 
 // 화면 상단 전역 메뉴(GNB). 하위 메뉴(items)가 있으면 눌러서 화면 너비의 메가메뉴를 펼침
-const props = defineProps<{
-  /** 왼쪽 로고 영역에 표시할 서비스 이름 */
-  title: string
-  /** 로고를 눌렀을 때 이동할 라우트 */
-  homeTo: RouteLocationRaw
-  items: NavItem[]
-  /** 오른쪽 끝에 표시할 사용자 (없으면 표시하지 않음) */
-  user?: SidebarUser
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** 왼쪽 로고 영역에 표시할 서비스 이름 */
+    title: string
+    /** 로고를 눌렀을 때 이동할 라우트 */
+    homeTo: RouteLocationRaw
+    items: NavItem[]
+    /** 오른쪽 끝에 표시할 사용자 (없으면 표시하지 않음) */
+    user?: SidebarUser
+    /** 상단 검색창 표시 여부 (본문에 큰 검색창이 있는 화면에서는 끔) */
+    showSearch?: boolean
+    /** 상단 검색창에 채워 둘 현재 검색어 */
+    keyword?: string
+  }>(),
+  { showSearch: true, keyword: '' },
+)
 
 const emit = defineEmits<{
   search: [keyword: string]
@@ -61,23 +68,24 @@ function onEscape() {
   close()
 }
 
-const keyword = ref('')
+const searchText = ref(props.keyword)
+
+// 뒤로 가기 등으로 검색어가 바뀌면 입력창도 맞춤
+watch(
+  () => props.keyword,
+  (keyword) => {
+    searchText.value = keyword
+  },
+)
 
 function submitSearch() {
-  const q = keyword.value.trim()
+  const q = searchText.value.trim()
   if (!q) return
   emit('search', q)
-  keyword.value = ''
   searchInput.value?.blur()
 }
 
-// Ctrl(⌘)+K: 상단 검색창으로 초점 이동 (좁은 화면에서는 검색창이 없으므로 무시)
-useEventListener('keydown', (event) => {
-  if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return
-  if (!searchInput.value?.offsetParent) return
-  event.preventDefault()
-  searchInput.value.focus()
-})
+useSearchShortcut(() => searchInput.value)
 </script>
 
 <template>
@@ -131,6 +139,7 @@ useEventListener('keydown', (event) => {
 
       <div class="ml-auto flex items-center gap-2">
         <form
+          v-if="showSearch"
           role="search"
           aria-label="상단 검색"
           class="focus-within:border-foreground hidden h-10 w-64 items-center gap-2 rounded-lg border px-3 lg:flex"
@@ -139,7 +148,7 @@ useEventListener('keydown', (event) => {
           <Search class="text-muted-foreground size-4 shrink-0" />
           <input
             ref="searchInput"
-            v-model="keyword"
+            v-model="searchText"
             type="search"
             aria-label="데이터 검색"
             placeholder="데이터 검색"

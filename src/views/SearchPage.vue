@@ -108,7 +108,8 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
       <PageHeader :breadcrumbs="breadcrumbs" />
 
       <div class="flex flex-col gap-6 p-4 pt-0">
-        <SearchForm :keyword="keyword" class="max-w-3xl" />
+        <!-- 넓은 화면에서는 GNB 검색창을 사용 -->
+        <SearchForm :keyword="keyword" class="max-w-3xl lg:hidden" />
 
         <div v-if="!keyword" class="space-y-1">
           <h1 class="text-lg font-semibold">검색</h1>

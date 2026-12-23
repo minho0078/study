@@ -7,7 +7,8 @@ test('메인에서 검색하면 검색어와 함께 검색 화면으로 이동�
 
   await expect(page).toHaveURL(/\/search\?q=/)
   await expect(page.locator('h1')).toHaveText('‘데이터 & 레이크’ 검색 결과')
-  await expect(page.getByRole('searchbox', { name: '검색어' })).toHaveValue('데이터 & 레이크')
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+  await expect(page.getByRole('searchbox', { name: '데이터 검색' })).toHaveValue('데이터 & 레이크')
 })
 
 test('빈 검색어로는 이동하지 않는다', async ({ page }) => {
@@ -89,13 +90,38 @@ test('GNB 메가메뉴는 Esc를 누르거나 바깥을 누르면 닫힌다', as
   await expect(link).toBeHidden()
 })
 
-test('Ctrl+K로 상단 검색창에서 검색할 수 있다', async ({ page }) => {
+test('메인에서는 본문 검색창만 보이고 Ctrl+K로 초점이 간다', async ({ page }) => {
   await page.goto('/')
-  const search = page.getByRole('searchbox', { name: '데이터 검색' })
+  const search = page.getByRole('searchbox', { name: '검색어' })
   await expect(search).toBeVisible()
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+
   await page.keyboard.press('Control+k')
   await expect(search).toBeFocused()
-  await page.keyboard.type('orders')
+})
+
+test('Ctrl+K로 상단 검색창에서 검색어를 바꿔 검색할 수 있다', async ({ page }) => {
+  await page.goto('/search?q=orders')
+  const search = page.getByRole('searchbox', { name: '데이터 검색' })
+  await expect(search).toHaveValue('orders')
+
+  await page.keyboard.press('Control+k')
+  await expect(search).toBeFocused()
+  await page.keyboard.type('sales')
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL('/search?q=orders')
+  await expect(page).toHaveURL('/search?q=sales')
+
+  await page.goBack()
+  await expect(search).toHaveValue('orders')
+})
+
+test('좁은 화면의 검색 화면에서는 본문 검색창만 보인다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/search?q=orders')
+  const search = page.getByRole('searchbox', { name: '검색어' })
+  await expect(search).toHaveValue('orders')
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+
+  await page.keyboard.press('Control+k')
+  await expect(search).toBeFocused()
 })

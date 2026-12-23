@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 상단 GNB가 있는 레이아웃
 import { ClipboardList, KeyRound, ListTree } from '@lucide/vue'
+import { computed } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { AppGnb, type NavItem } from '@/components/common'
 import { useCurrentUser } from '@/composables/useCurrentUser'
@@ -10,6 +11,12 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const user = useCurrentUser()
+
+// 검색 화면의 검색어(?q=)를 상단 검색창에도 표시
+const keyword = computed(() => {
+  const { q } = route.query
+  return route.name === 'search' && typeof q === 'string' ? q.trim() : ''
+})
 
 const menus: NavItem[] = [
   {
@@ -52,6 +59,8 @@ const menus: NavItem[] = [
       :home-to="{ name: 'main' }"
       :items="menus"
       :user="user"
+      :show-search="route.name !== 'main'"
+      :keyword="keyword"
       @search="(q) => router.push({ name: 'search', query: { q } })"
       @logout="auth.logout()"
     />
