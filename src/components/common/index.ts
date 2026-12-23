@@ -1,5 +1,7 @@
 export { default as AppGnb } from './AppGnb.vue'
 export { default as AppSidebar } from './AppSidebar.vue'
+export { default as LakeLayers } from './LakeLayers.vue'
+export { default as LakeLogo } from './LakeLogo.vue'
 export { default as NavMain } from './NavMain.vue'
 export { default as NavProjects } from './NavProjects.vue'
 export { default as NavUser } from './NavUser.vue'

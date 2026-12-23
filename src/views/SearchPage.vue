@@ -86,8 +86,8 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
 <template>
   <!-- 6뎁스까지 이름이 보이도록 기본(16rem)보다 넓게 -->
   <SidebarProvider class="min-h-0 flex-1" style="--sidebar-width: 19rem">
-    <!-- GNB(h-14) 아래에서 시작 -->
-    <Sidebar class="top-14 h-[calc(100svh-3.5rem)]">
+    <!-- GNB(h-16) 아래에서 시작 -->
+    <Sidebar class="top-16 h-[calc(100svh-4rem)]">
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>검색 결과</SidebarGroupLabel>

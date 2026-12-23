@@ -5,6 +5,10 @@ import type { RouteLocationRaw } from 'vue-router'
 export interface NavSubItem {
   title: string
   to: RouteLocationRaw
+  /** GNB 메가메뉴에서 제목 왼쪽에 표시할 아이콘 */
+  icon?: Component
+  /** GNB 메가메뉴에서 제목 아래에 표시할 설명 */
+  description?: string
 }
 
 /** 사이드바 메인 메뉴 (하위 메뉴가 있으면 접고 펼 수 있음) */
@@ -15,6 +19,8 @@ export interface NavItem {
   icon?: Component
   /** 처음에 펼쳐 둘지 여부 (현재 라우트가 하위 메뉴에 있으면 자동으로 펼쳐짐) */
   isActive?: boolean
+  /** GNB 메가메뉴를 펼쳤을 때 맨 위에 표시할 안내 문구 */
+  description?: string
   items?: NavSubItem[]
 }
 
