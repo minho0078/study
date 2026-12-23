@@ -61,3 +61,63 @@ test('체크박스로 권한을 하나씩 또는 한꺼번에 선택할 수 있�
   await expect(orders).not.toBeChecked()
   await expect(page.getByText(/개 선택됨/)).toHaveCount(0)
 })
+
+test('선택한 권한의 기간 연장을 신청할 수 있다', async ({ page }) => {
+  await page.route('**/api/permission-requests', (route) => route.fulfill({ status: 201 }))
+  await page.goto('/data/granted-permissions')
+  await expect(page.getByRole('link', { name: '기간 연장 신청' })).toHaveCount(0)
+  await page.getByRole('checkbox', { name: /orders 선택$/ }).check()
+  await page.getByRole('checkbox', { name: /crm 선택$/ }).check()
+  await page.getByRole('link', { name: '기간 연장 신청' }).click()
+
+  // 데이터와 권한 종류가 채워져 있어 기간과 사유만 입력
+  await expect(page.locator('h1')).toHaveText('권한 신청')
+  const targets = page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
+  await expect(targets).toHaveCount(2)
+  await expect(page.getByRole('checkbox', { name: '조회' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: '수정' })).not.toBeChecked()
+  await page.getByLabel('사용 종료일').fill('2099-12-31')
+  await page.getByLabel('신청 사유').fill('분석 기간 연장')
+
+  const request = page.waitForRequest('**/api/permission-requests')
+  await page.getByRole('button', { name: '신청', exact: true }).click()
+  expect((await request).postDataJSON()).toMatchObject({
+    targets: ['zone1.platform1.commerce.sales.orders', 'zone2.platform1.crm'],
+    types: ['read'],
+    endDate: '2099-12-31',
+  })
+  // 신청이 끝나면 채워 둔 내용이 남지 않음
+  await expect(page).toHaveURL('/data/permission-request')
+  await expect(targets).toHaveCount(0)
+})
+
+test('권한 종류가 서로 다르면 비워 두고 직접 고르게 한다', async ({ page }) => {
+  await page.goto('/data/granted-permissions')
+  await page.getByRole('checkbox', { name: '전체 선택' }).check()
+  await page.getByRole('link', { name: '기간 연장 신청' }).click()
+
+  const targets = page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
+  await expect(targets).toHaveCount(3)
+  const read = page.getByRole('checkbox', { name: '조회' })
+  await expect(read).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: '수정' })).not.toBeChecked()
+  await expect(page.getByText(/기존 권한이 서로 달라/)).toBeVisible()
+  await read.check()
+  await expect(page.getByText(/기존 권한이 서로 달라/)).toBeHidden()
+
+  // GNB로 다시 들어오면 빈 양식으로 시작
+  await page
+    .getByRole('navigation', { name: '주 메뉴' })
+    .getByRole('button', { name: '권한' })
+    .click()
+  await page.getByRole('link', { name: '권한 신청', exact: true }).click()
+  await expect(page).toHaveURL('/data/permission-request')
+  await expect(targets).toHaveCount(0)
+})
+
+test('주소에 없는 데이터나 잘못된 권한 종류가 있으면 제외한다', async ({ page }) => {
+  await page.goto('/data/permission-request?target=zone2&target=unknown&type=admin&type=write')
+  await expect(page.getByRole('combobox', { name: '대상 데이터' })).toContainText('1개 선택됨')
+  await expect(page.getByRole('checkbox', { name: '조회' })).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: '수정' })).toBeChecked()
+})

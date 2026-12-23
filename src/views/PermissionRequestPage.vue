@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useMutation, useQuery } from '@tanstack/vue-query'
+import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { permissionRequestApi } from '@/api/permissionRequests'
-import { searchApi } from '@/api/search'
+import { findNodePath, searchApi } from '@/api/search'
 import { DataTreeSelect } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -50,7 +51,26 @@ const emptyForm = (): Form => ({
   reason: '',
 })
 
-const form = ref(emptyForm())
+const route = useRoute()
+const router = useRouter()
+
+// 내 권한 목록에서 기간 연장으로 들어오면 데이터(?target=)와 권한 종류(?type=)를 채움
+const queryValues = (key: string) =>
+  [route.query[key]].flat().filter((value): value is string => !!value)
+const isExtension = computed(() => queryValues('target').length > 0)
+
+function initialForm(): Form {
+  if (!isExtension.value) return emptyForm()
+  return {
+    ...emptyForm(),
+    targets: [...new Set(queryValues('target'))],
+    types: permissionTypes
+      .map((item) => item.value)
+      .filter((value) => queryValues('type').includes(value)),
+  }
+}
+
+const form = ref(initialForm())
 // 신청을 한 번 누른 뒤부터 오류를 표시하고, 입력을 고치면 바로 갱신
 const submitted = ref(false)
 
@@ -72,12 +92,31 @@ const {
 })
 const tree = computed(() => treeData.value?.tree ?? [])
 
+// 주소로 받은 데이터 중 트리에 없는 것(삭제된 데이터 등)은 제외
+function removeUnknownTargets() {
+  if (!treeData.value) return
+  form.value.targets = form.value.targets.filter((id) => findNodePath(tree.value, id).length)
+}
+watch(treeData, removeUnknownTargets, { immediate: true })
+
+// 같은 화면에서 주소만 바뀌면(GNB의 권한 신청을 누른 경우 등) 양식을 새로 채움
+watch(
+  () => JSON.stringify([queryValues('target'), queryValues('type')]),
+  () => {
+    if (route.name !== 'permission-request') return
+    form.value = initialForm()
+    submitted.value = false
+    removeUnknownTargets()
+  },
+)
+
 const { mutate, error, isPending } = useMutation({
   mutationFn: permissionRequestApi.create,
   onSuccess: () => {
     toast.success('권한을 신청했습니다.')
     form.value = emptyForm()
     submitted.value = false
+    if (isExtension.value) router.replace({ name: 'permission-request' })
   },
 })
 
@@ -93,7 +132,13 @@ function submit() {
   <section class="mx-auto w-full max-w-5xl space-y-6">
     <div class="space-y-1">
       <h1 class="text-2xl font-semibold">권한 신청</h1>
-      <p class="text-muted-foreground text-sm">사용할 데이터와 기간, 사유를 입력해 주세요.</p>
+      <p class="text-muted-foreground text-sm">
+        {{
+          isExtension
+            ? '기간을 연장할 데이터를 채워 두었습니다. 새 사용 기간과 사유를 입력해 주세요.'
+            : '사용할 데이터와 기간, 사유를 입력해 주세요.'
+        }}
+      </p>
     </div>
 
     <form novalidate class="divide-y rounded-xl border" @submit.prevent="submit">
@@ -141,6 +186,12 @@ function submit() {
             </div>
             <p v-if="form.targets.length > 1" class="text-muted-foreground text-sm">
               선택한 데이터 {{ form.targets.length }}개에 모두 같은 권한을 신청합니다.
+            </p>
+            <p
+              v-if="isExtension && !queryValues('type').length && !form.types.length"
+              class="text-muted-foreground text-sm"
+            >
+              선택한 데이터의 기존 권한이 서로 달라 비워 두었습니다. 신청할 권한을 골라 주세요.
             </p>
             <FieldError :errors="errors.types" />
           </Field>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import type { PermissionType } from '@/api/permissionRequests'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +15,8 @@ import {
 
 interface GrantedPermission {
   id: string
+  /** 권한을 받은 데이터 (탐색 트리 항목의 id) */
+  target: string
   /** 최상위 항목부터 권한을 받은 데이터까지의 이름 */
   path: string[]
   /** 데이터 종류 (예: Zone, Table) */
@@ -28,6 +31,7 @@ interface GrantedPermission {
 const permissions: GrantedPermission[] = [
   {
     id: 'G-3',
+    target: 'zone1.platform1.commerce.sales.orders',
     path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'],
     dataType: 'Table',
     types: ['read'],
@@ -36,6 +40,7 @@ const permissions: GrantedPermission[] = [
   },
   {
     id: 'G-2',
+    target: 'zone2.platform1.crm',
     path: ['zone2', 'platform1', 'crm'],
     dataType: 'Database',
     types: ['read'],
@@ -44,6 +49,7 @@ const permissions: GrantedPermission[] = [
   },
   {
     id: 'G-1',
+    target: 'zone1.platform1.commerce.sales.daily_sales',
     path: ['zone1', 'platform1', 'commerce', 'sales', 'daily_sales'],
     dataType: 'Table',
     types: ['read', 'write'],
@@ -68,8 +74,9 @@ function daysUntil(date: string) {
 
 function getStatus({ startDate, endDate }: GrantedPermission) {
   const days = daysUntil(endDate)
-  if (days < 0) return { label: '만료', class: 'bg-muted text-muted-foreground' }
-  if (daysUntil(startDate) > 0) return { label: '사용 예정', class: 'bg-muted text-foreground' }
+  if (days < 0) return { label: '만료', class: 'bg-foreground/10 text-muted-foreground' }
+  if (daysUntil(startDate) > 0)
+    return { label: '사용 예정', class: 'bg-foreground/10 text-foreground' }
   if (days <= EXPIRING_DAYS) {
     return {
       label: days ? `${days}일 남음` : '오늘 만료',
@@ -89,6 +96,20 @@ const checked = ref<string[]>([])
 const allChecked = computed({
   get: () => rows.length > 0 && checked.value.length === rows.length,
   set: (value) => (checked.value = value ? rows.map((row) => row.id) : []),
+})
+
+/** 체크한 데이터와 권한 종류를 채운 권한 신청 화면 */
+const extendRoute = computed<RouteLocationRaw>(() => {
+  const selected = rows.filter((row) => checked.value.includes(row.id))
+  const types = selected[0]?.types ?? []
+  // 신청 화면은 모든 데이터에 같은 권한을 신청하므로, 종류가 서로 다르면 넘기지 않고 직접 고르게 함
+  const sameTypes = selected.every(
+    (row) => row.types.length === types.length && row.types.every((type) => types.includes(type)),
+  )
+  return {
+    name: 'permission-request',
+    query: { target: selected.map((row) => row.target), type: sameTypes ? types : [] },
+  }
 })
 </script>
 
@@ -172,7 +193,12 @@ const allChecked = computed({
         class="bg-muted/50 flex items-center justify-between gap-4 border-t py-2 pr-4 pl-6"
       >
         <p role="status" class="text-sm">{{ checked.length }}개 선택됨</p>
-        <Button type="button" variant="ghost" size="sm" @click="checked = []">선택 해제</Button>
+        <div class="flex gap-2">
+          <Button type="button" variant="ghost" size="sm" @click="checked = []">선택 해제</Button>
+          <Button as-child size="sm">
+            <RouterLink :to="extendRoute">기간 연장 신청</RouterLink>
+          </Button>
+        </div>
       </div>
     </div>
   </section>
