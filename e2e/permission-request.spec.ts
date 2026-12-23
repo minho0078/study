@@ -11,14 +11,18 @@ const selected = (page: Page) =>
   page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
 const done = (page: Page) => page.getByRole('button', { name: '완료' }).click()
 
-/** 화살표로 트리를 펼쳐 orders 테이블을 체크 (목록은 열린 채로 둠) */
+/** 줄이 아니라 체크박스를 눌러 체크하거나 해제 */
+const toggleCheck = (page: Page, name: string) =>
+  treeItem(page, name).locator('[data-tree-checkbox]').click()
+
+/** 줄을 눌러 트리를 펼쳐 orders 테이블을 체크 (목록은 열린 채로 둠) */
 async function selectOrders(page: Page) {
   await target(page).click()
   // 최상위(zone1)는 처음부터 펼쳐져 있음
   for (const name of ['platform1', 'commerce', 'sales']) {
-    await treeItem(page, name).first().locator('[data-tree-arrow]').click()
+    await treeItem(page, name).first().click()
   }
-  await treeItem(page, 'orders').click()
+  await toggleCheck(page, 'orders')
 }
 
 test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', async ({ page }) => {
@@ -51,7 +55,7 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
   await page.route(API, (route) => route.fulfill({ status: 201 }))
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  await treeItem(page, 'zone2').click()
+  await toggleCheck(page, 'zone2')
   await done(page)
   await page.getByRole('checkbox', { name: '수정' }).check()
   await page.getByLabel('사용 시작일').fill('2099-01-01')
@@ -87,12 +91,12 @@ test('신청에 실패하면 오류가 보이고 입력이 유지된다', async 
 test('여러 데이터를 추가하고, 트리나 목록에서 뺄 수 있다', async ({ page }) => {
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  await treeItem(page, 'daily_sales').click()
-  await treeItem(page, 'zone2').click()
+  await toggleCheck(page, 'daily_sales')
+  await toggleCheck(page, 'zone2')
   await expect(target(page)).toContainText('3개 선택됨')
 
   // 다시 누르면 빠짐
-  await treeItem(page, 'zone2').click()
+  await toggleCheck(page, 'zone2')
   await expect(treeItem(page, 'zone2')).toHaveAttribute('aria-selected', 'false')
   await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
   await done(page)
@@ -137,11 +141,35 @@ test('좁은 화면에서도 선택한 데이터의 이름은 잘리지 않는�
   await page.setViewportSize({ width: 390, height: 850 })
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  for (const name of ['daily_sales', 'platform2', 'zone2']) await treeItem(page, name).click()
+  for (const name of ['daily_sales', 'platform2', 'zone2']) await toggleCheck(page, name)
   await done(page)
 
   for (const name of ['orders', 'daily_sales', 'platform2', 'zone2']) {
     const label = selected(page).getByText(name, { exact: true })
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true)
   }
+})
+
+test('트리의 줄을 누르면 펼치고 접기만 하고, 체크박스를 눌러야 체크된다', async ({ page }) => {
+  await page.goto('/data/permission-request')
+  await target(page).click()
+  const zone1 = treeItem(page, 'zone1')
+  await expect(zone1).toHaveAttribute('aria-expanded', 'true')
+
+  await zone1.click()
+  await expect(zone1).toHaveAttribute('aria-expanded', 'false')
+  await zone1.click()
+  await expect(zone1).toHaveAttribute('aria-expanded', 'true')
+  // 하위 항목이 없는 줄도 체크되지 않음
+  await treeItem(page, 'platform2').click()
+  await expect(target(page)).toContainText('데이터를 선택하세요')
+
+  // 체크박스는 체크만 하고 펼침 상태는 그대로 둠
+  await toggleCheck(page, 'zone1')
+  await expect(zone1).toHaveAttribute('aria-selected', 'true')
+  await expect(zone1).toHaveAttribute('aria-expanded', 'true')
+  await zone1.click()
+  await expect(zone1).toHaveAttribute('aria-selected', 'true')
+  await toggleCheck(page, 'platform1')
+  await expect(target(page)).toContainText('2개 선택됨')
 })
