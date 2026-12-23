@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 상단 GNB가 있는 레이아웃
-import { ClipboardList, KeyRound, ListTree } from '@lucide/vue'
+import { ClipboardList, KeyRound, ListTree, ShieldCheck } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { AppGnb, type NavItem } from '@/components/common'
@@ -46,6 +46,12 @@ const menus: NavItem[] = [
         to: { name: 'my-permissions' },
         icon: ClipboardList,
         description: '내가 신청한 권한의 처리 상태',
+      },
+      {
+        title: '내 권한 목록',
+        to: { name: 'granted-permissions' },
+        icon: ShieldCheck,
+        description: '사용할 수 있는 데이터와 기간',
       },
     ],
   },

@@ -63,6 +63,12 @@ const router = createRouter({
           component: () => import('@/views/MyPermissionsPage.vue'),
         },
         {
+          // GNB 권한 메뉴와 마이페이지에서 이동
+          path: 'data/granted-permissions',
+          name: 'granted-permissions',
+          component: () => import('@/views/GrantedPermissionsPage.vue'),
+        },
+        {
           // GNB·사이드바의 프로필 메뉴에서 이동
           path: 'mypage',
           name: 'mypage',
