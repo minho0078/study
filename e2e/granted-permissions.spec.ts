@@ -74,6 +74,7 @@ test('선택한 권한의 기간 연장을 신청할 수 있다', async ({ page 
   await expect(page.locator('h1')).toHaveText('권한 신청')
   const targets = page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
   await expect(targets).toHaveCount(2)
+  await page.getByLabel('사용 시작일').fill('2099-12-01')
   await page.getByLabel('사용 종료일').fill('2099-12-31')
   await page.getByLabel('신청 사유').fill('분석 기간 연장')
 

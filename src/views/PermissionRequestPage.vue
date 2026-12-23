@@ -20,6 +20,18 @@ function today() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** 사용 종료일은 시작일로부터 최소 7일 뒤, 최대 365일 뒤까지 */
+const MIN_DAYS = 7
+const MAX_DAYS = 365
+
+/** 날짜(YYYY-MM-DD)에 일수를 더함. 시간대 영향을 받지 않도록 UTC로만 계산 */
+function addDays(date: string, days: number) {
+  const time = Date.parse(date)
+  return Number.isNaN(time) ? '' : new Date(time + days * 86_400_000).toISOString().slice(0, 10)
+}
+const isEndDateInRange = (startDate: string, endDate: string) =>
+  endDate >= addDays(startDate, MIN_DAYS) && endDate <= addDays(startDate, MAX_DAYS)
+
 const schema = z
   .object({
     targets: z.array(z.string()).min(1, '대상 데이터를 선택해 주세요.'),
@@ -30,9 +42,9 @@ const schema = z
     endDate: z.string().min(1, '종료일을 선택해 주세요.'),
     reason: z.string().trim().min(1, '신청 사유를 입력해 주세요.'),
   })
-  .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, {
+  .refine((v) => !v.startDate || !v.endDate || isEndDateInRange(v.startDate, v.endDate), {
     path: ['endDate'],
-    message: '종료일은 시작일과 같거나 이후여야 합니다.',
+    message: `종료일은 시작일 ${MIN_DAYS}일 뒤부터 ${MAX_DAYS}일 뒤까지 선택할 수 있습니다.`,
     // 다른 항목에 오류가 있어도 기간 오류를 함께 표시
     when: () => true,
   })
@@ -61,6 +73,11 @@ const reapplyId = computed(() => String([route.query.reapply].flat()[0] ?? ''))
 const initialForm = (): Form => ({ ...emptyForm(), targets: [...queryTargets.value] })
 
 const form = ref(initialForm())
+/** 고를 수 있는 종료일 범위 (시작일이 비어 있으면 오늘 기준) */
+const endDateRange = computed(() => {
+  const startDate = form.value.startDate || today()
+  return { min: addDays(startDate, MIN_DAYS), max: addDays(startDate, MAX_DAYS) }
+})
 // 신청을 한 번 누른 뒤부터 오류를 표시하고, 입력을 고치면 바로 갱신
 const submitted = ref(false)
 
@@ -81,11 +98,12 @@ const { data: previous, error: previousError } = useQuery({
 function fillFromPrevious() {
   const request = previous.value
   if (!request || request.id !== reapplyId.value) return
+  // 지난 날짜로는 신청할 수 없으므로 시작일은 오늘로 바꾸고, 종료일이 가능한 기간을 벗어나면 비워 둠
+  const startDate = request.startDate >= today() ? request.startDate : today()
   form.value = {
     targets: request.targets.map((target) => target.id),
-    // 지난 날짜로는 신청할 수 없으므로 시작일은 오늘로 바꾸고, 종료일은 비워 둠
-    startDate: request.startDate >= today() ? request.startDate : today(),
-    endDate: request.endDate >= today() ? request.endDate : '',
+    startDate,
+    endDate: isEndDateInRange(startDate, request.endDate) ? request.endDate : '',
     reason: request.reason,
   }
   cleanTargets()
@@ -245,9 +263,14 @@ function submit() {
                 id="end-date"
                 v-model="form.endDate"
                 type="date"
-                :min="form.startDate || today()"
+                :min="endDateRange.min"
+                :max="endDateRange.max"
                 :aria-invalid="!!errors.endDate"
+                aria-describedby="end-date-hint"
               />
+              <p id="end-date-hint" class="text-muted-foreground text-sm">
+                {{ endDateRange.min }} ~ {{ endDateRange.max }} 중 선택
+              </p>
               <FieldError :errors="errors.endDate" />
             </Field>
           </div>

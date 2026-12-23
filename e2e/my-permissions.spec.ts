@@ -98,6 +98,15 @@ test('재신청할 때 지난 종료일은 비워 두고, 없는 신청 번호�
   await expect(page.getByLabel('사용 시작일')).toHaveValue('2027-07-01')
   await expect(page.getByLabel('사용 종료일')).toHaveValue('')
 
+  // 종료일이 남아 있어도 최소 기간(7일)보다 짧으면 비워 둠
+  await page.clock.setFixedTime(new Date(2027, 5, 24, 9))
+  await page.reload()
+  await expect(page.getByLabel('사용 시작일')).toHaveValue('2027-06-24')
+  await expect(page.getByLabel('사용 종료일')).toHaveValue('')
+  await page.clock.setFixedTime(new Date(2027, 5, 23, 9))
+  await page.reload()
+  await expect(page.getByLabel('사용 종료일')).toHaveValue('2027-06-30')
+
   await page.goto('/data/permission-request?reapply=unknown')
   await expect(page.getByText(/이전 신청 내용을 불러오지 못했습니다/)).toBeVisible()
   await expect(page.getByLabel('신청 사유')).toHaveValue('')

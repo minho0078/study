@@ -42,7 +42,9 @@ test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', a
 
   await page.getByLabel('사용 시작일').fill('2099-02-01')
   await page.getByLabel('사용 종료일').fill('2099-01-01')
-  await expect(page.getByText('종료일은 시작일과 같거나 이후여야 합니다.')).toBeVisible()
+  await expect(
+    page.getByText('종료일은 시작일 7일 뒤부터 365일 뒤까지 선택할 수 있습니다.'),
+  ).toBeVisible()
   expect(requests).toBe(0)
 })
 
@@ -74,6 +76,7 @@ test('신청에 실패하면 오류가 보이고 입력이 유지된다', async 
   await page.goto('/data/permission-request')
   await selectOrders(page)
   await done(page)
+  await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
   await page.getByRole('button', { name: '신청', exact: true }).click()
@@ -232,6 +235,7 @@ test('상위 데이터를 고르면 하위 데이터는 자동으로 포함된�
   await toggleCheck(page, 'sales')
   await done(page)
 
+  await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
   const request = page.waitForRequest(API)
@@ -246,4 +250,27 @@ test('주소로 받은 데이터도 상위 데이터 하나로 합친다', async
   await page.goto(`/data/permission-request?target=${sales}.orders&target=${sales}`)
   await expect(selected(page)).toHaveCount(1)
   await expect(selected(page)).toContainText('zone1 / platform1 / commerce / sales')
+})
+
+test('종료일은 시작일 7일 뒤부터 365일 뒤까지 고를 수 있다', async ({ page }) => {
+  await page.goto('/data/permission-request')
+  const start = page.getByLabel('사용 시작일')
+  const end = page.getByLabel('사용 종료일')
+  await expect(page.getByText('2028-01-10 ~ 2029-01-02 중 선택')).toBeVisible()
+
+  // 시작일을 바꾸면 범위도 바뀜 (2100년은 윤년이 아님)
+  await start.fill('2099-03-01')
+  await expect(end).toHaveAttribute('min', '2099-03-08')
+  await expect(end).toHaveAttribute('max', '2100-03-01')
+
+  await page.getByRole('button', { name: '신청', exact: true }).click()
+  const error = page.getByText('종료일은 시작일 7일 뒤부터 365일 뒤까지 선택할 수 있습니다.')
+  for (const date of ['2099-03-07', '2100-03-02']) {
+    await end.fill(date)
+    await expect(error, date).toBeVisible()
+  }
+  for (const date of ['2099-03-08', '2100-03-01']) {
+    await end.fill(date)
+    await expect(error, date).toBeHidden()
+  }
 })
