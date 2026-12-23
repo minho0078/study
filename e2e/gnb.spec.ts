@@ -58,11 +58,15 @@ test('GNB Data 메뉴에서 권한 신청 현황으로 이동한다', async ({ p
   }
 })
 
-test('권한 신청과 권한 신청 현황의 타이틀 위치가 같다', async ({ page }) => {
+test('권한 신청 양식은 가운데에 있고 타이틀은 권한 신청 현황과 위치가 같다', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/data/permission-request')
   await expect(page.locator('h1')).toHaveText('권한 신청')
   const request = await page.locator('h1').boundingBox()
+
+  // 신청 양식은 화면 가운데에 위치
+  const form = (await page.locator('main form').boundingBox())!
+  expect(form.x + form.width / 2).toBeCloseTo(1440 / 2, 0)
 
   await page.goto('/data/my-permissions')
   await expect(page.locator('h1')).toHaveText('권한 신청 현황')
