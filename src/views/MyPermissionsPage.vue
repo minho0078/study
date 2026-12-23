@@ -63,7 +63,7 @@ const statusClass: Record<PermissionStatus, string> = {
 <template>
   <section class="mx-auto w-full max-w-5xl space-y-6">
     <div class="space-y-1">
-      <h1 class="text-2xl font-semibold">내 권한 현황</h1>
+      <h1 class="text-2xl font-semibold">권한 신청 현황</h1>
       <p class="text-muted-foreground text-sm">API 연결 전이라 샘플 데이터를 표시하고 있습니다.</p>
     </div>
 

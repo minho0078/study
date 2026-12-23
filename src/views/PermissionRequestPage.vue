@@ -76,10 +76,10 @@ function submit() {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-3xl space-y-6">
+  <section class="mx-auto w-full max-w-5xl space-y-6">
     <h1 class="text-2xl font-semibold">권한 신청</h1>
 
-    <form novalidate @submit.prevent="submit">
+    <form novalidate class="max-w-3xl" @submit.prevent="submit">
       <FieldGroup>
         <Field :data-invalid="!!errors.target">
           <FieldLabel for="target">대상 데이터</FieldLabel>

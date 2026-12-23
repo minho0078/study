@@ -46,10 +46,11 @@ const router = createRouter({
           component: () => import('@/views/MainPage.vue'),
         },
         {
-          // 검색어는 ?q= 로 전달
+          // 검색어는 ?q=, 트리에서 선택한 항목은 ?node= 로 전달
           path: 'search',
           name: 'search',
           component: () => import('@/views/SearchPage.vue'),
+          meta: { sidebar: true },
         },
         {
           path: 'data/permission-request',

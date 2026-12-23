@@ -9,6 +9,8 @@ declare module 'vue-router' {
     public?: boolean
     /** 이 중 하나라도 가지고 있으면 접근 가능 */
     roles?: string[]
+    /** GNB 레이아웃에서 화면이 자체 사이드바·main 영역을 가지면 true (레이아웃 여백 없음) */
+    sidebar?: boolean
     /** 사이드바 메뉴 이름 (없으면 메뉴에 안 나옴) */
     title?: string
     /** 브레드크럼에 표시할 이름 (없으면 브레드크럼에서 제외) */

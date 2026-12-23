@@ -6,6 +6,7 @@ export { default as NavUser } from './NavUser.vue'
 export { default as NavUserMenu } from './NavUserMenu.vue'
 export { default as PageHeader } from './PageHeader.vue'
 export { default as SearchForm } from './SearchForm.vue'
+export { default as SearchTree } from './SearchTree.vue'
 export { default as ZoneSwitcher } from './ZoneSwitcher.vue'
 export { default as UserAvatar } from './UserAvatar.vue'
 

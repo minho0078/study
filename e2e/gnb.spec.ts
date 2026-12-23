@@ -36,23 +36,36 @@ test('GNB Data 메뉴에서 권한 신청 화면으로 이동한다', async ({ p
     .getByRole('navigation', { name: '주 메뉴' })
     .getByRole('button', { name: 'Data' })
     .click()
-  await page.getByRole('menuitem', { name: '권한 신청' }).click()
+  await page.getByRole('menuitem', { name: '권한 신청', exact: true }).click()
   await expect(page).toHaveURL('/data/permission-request')
   await expect(page.locator('h1')).toHaveText('권한 신청')
 })
 
-test('GNB Data 메뉴에서 내 권한 현황 목록으로 이동한다', async ({ page }) => {
+test('GNB Data 메뉴에서 권한 신청 현황으로 이동한다', async ({ page }) => {
   await page.goto('/')
   await page
     .getByRole('navigation', { name: '주 메뉴' })
     .getByRole('button', { name: 'Data' })
     .click()
-  await page.getByRole('menuitem', { name: '내 권한 현황' }).click()
+  await page.getByRole('menuitem', { name: '권한 신청 현황' }).click()
   await expect(page).toHaveURL('/data/my-permissions')
-  await expect(page.locator('h1')).toHaveText('내 권한 현황')
+  await expect(page.locator('h1')).toHaveText('권한 신청 현황')
 
   await expect(page.getByRole('columnheader', { name: '상태' })).toBeVisible()
   for (const status of ['active', 'reject', 'pending']) {
     await expect(page.getByRole('cell', { name: status, exact: true }).first()).toBeVisible()
   }
+})
+
+test('권한 신청과 권한 신청 현황의 타이틀 위치가 같다', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/data/permission-request')
+  await expect(page.locator('h1')).toHaveText('권한 신청')
+  const request = await page.locator('h1').boundingBox()
+
+  await page.goto('/data/my-permissions')
+  await expect(page.locator('h1')).toHaveText('권한 신청 현황')
+  const status = await page.locator('h1').boundingBox()
+
+  expect({ x: status?.x, y: status?.y }).toEqual({ x: request?.x, y: request?.y })
 })

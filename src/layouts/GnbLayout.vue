@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 상단 GNB가 있는 레이아웃
 import { Database, Search } from '@lucide/vue'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import { AppGnb, type NavItem } from '@/components/common'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useAuthStore } from '@/stores/auth'
 
+const route = useRoute()
 const auth = useAuthStore()
 const user = useCurrentUser()
 
@@ -23,7 +24,7 @@ const menus: NavItem[] = [
     icon: Database,
     items: [
       { title: '권한 신청', to: { name: 'permission-request' } },
-      { title: '내 권한 현황', to: { name: 'my-permissions' } },
+      { title: '권한 신청 현황', to: { name: 'my-permissions' } },
     ],
   },
 ]
@@ -38,7 +39,9 @@ const menus: NavItem[] = [
       :user="user"
       @logout="auth.logout()"
     />
-    <main class="flex flex-1 flex-col p-6">
+    <!-- 자체 사이드바가 있는 화면은 SidebarInset이 main 영역을 만듦 -->
+    <RouterView v-if="route.meta.sidebar" />
+    <main v-else class="flex flex-1 flex-col p-6">
       <RouterView />
     </main>
   </div>
