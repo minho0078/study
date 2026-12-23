@@ -53,7 +53,7 @@ test('GNB 권한 메뉴에서 권한 신청 현황으로 이동한다', async ({
   await expect(page.locator('h1')).toHaveText('권한 신청 현황')
 
   await expect(page.getByRole('columnheader', { name: '상태' })).toBeVisible()
-  for (const status of ['active', 'reject', 'pending']) {
+  for (const status of ['승인', '반려', '검토 중']) {
     await expect(page.getByRole('cell', { name: status, exact: true }).first()).toBeVisible()
   }
 })
