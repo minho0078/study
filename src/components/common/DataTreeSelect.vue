@@ -5,6 +5,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { findNodePath, type SearchNode } from '@/api/search'
 import { Button } from '@/components/ui/button'
 import DataTree from './DataTree.vue'
+import type { TreeItemStatus } from './types'
 
 defineOptions({ inheritAttrs: false })
 
@@ -15,6 +16,8 @@ const props = defineProps<{
   isLoading?: boolean
   error?: Error | null
   placeholder?: string
+  /** 항목 id별 상태 배지와 선택 가능 여부 */
+  itemStatus?: Map<string, TreeItemStatus>
 }>()
 
 const emit = defineEmits<{
@@ -131,6 +134,7 @@ function removeFromList(id: string) {
             :items="filtered.items"
             :default-expanded="filtered.expanded"
             :selected-paths="selectedPaths"
+            :item-status="itemStatus"
             multiple
             aria-label="데이터 목록"
             @select="toggle"

@@ -25,6 +25,9 @@ async function selectOrders(page: Page) {
   await toggleCheck(page, 'orders')
 }
 
+// 샘플 권한이 모두 만료된 날짜로 고정해 고를 수 있게 함 (보유한 권한 테스트는 날짜를 따로 정함)
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date(2028, 0, 3, 9)))
+
 test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', async ({ page }) => {
   let requests = 0
   await page.route(API, (route) => {
@@ -130,10 +133,10 @@ test('좁은 화면에서도 선택한 데이터의 이름은 잘리지 않는�
   await page.setViewportSize({ width: 390, height: 850 })
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  for (const name of ['daily_sales', 'platform2', 'zone2']) await toggleCheck(page, name)
+  for (const name of ['daily_sales', 'commerce', 'zone2']) await toggleCheck(page, name)
   await done(page)
 
-  for (const name of ['orders', 'daily_sales', 'platform2', 'zone2']) {
+  for (const name of ['orders', 'daily_sales', 'commerce', 'zone2']) {
     const label = selected(page).getByText(name, { exact: true })
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true)
   }
@@ -150,7 +153,8 @@ test('트리의 줄을 누르면 펼치고 접기만 하고, 체크박스를 눌
   await zone1.click()
   await expect(zone1).toHaveAttribute('aria-expanded', 'true')
   // 하위 항목이 없는 줄도 체크되지 않음
-  await treeItem(page, 'platform2').click()
+  await treeItem(page, 'platform1').last().click()
+  await treeItem(page, 'crm').click()
   await expect(target(page)).toContainText('데이터를 선택하세요')
 
   // 체크박스는 체크만 하고 펼침 상태는 그대로 둠
@@ -159,6 +163,43 @@ test('트리의 줄을 누르면 펼치고 접기만 하고, 체크박스를 눌
   await expect(zone1).toHaveAttribute('aria-expanded', 'true')
   await zone1.click()
   await expect(zone1).toHaveAttribute('aria-selected', 'true')
-  await toggleCheck(page, 'platform1')
+  await toggleCheck(page, 'zone2')
   await expect(target(page)).toContainText('2개 선택됨')
+})
+
+test('이미 갖고 있거나 신청 중인 데이터는 상태가 보이고 고를 수 없다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
+  await page.goto('/data/permission-request')
+  await target(page).click()
+  for (const name of ['platform1', 'commerce', 'sales']) await treeItem(page, name).first().click()
+  // 고를 수 없는 줄도 눌러서 펼칠 수 있음
+  await treeItem(page, 'orders 사용 중').click()
+
+  // 갖고 있는 데이터와 그 하위, 신청 중인 데이터
+  for (const name of ['orders 사용 중', 'order_id 사용 중', 'platform2 검토 중']) {
+    await toggleCheck(page, name)
+    await expect(treeItem(page, name)).toHaveAttribute('aria-selected', 'false')
+  }
+  await treeItem(page, 'orders 사용 중').press('Enter')
+  await expect(target(page)).toContainText('데이터를 선택하세요')
+
+  await treeItem(page, 'platform1').last().click()
+  await expect(treeItem(page, 'crm 18일 남음')).toBeVisible()
+
+  // 상위 데이터와 만료된 권한은 고를 수 있음
+  await toggleCheck(page, 'sales')
+  await toggleCheck(page, 'daily_sales')
+  await expect(target(page)).toContainText('2개 선택됨')
+})
+
+test('기간 연장으로 채운 데이터는 갖고 있어도 빼고 다시 고를 수 있다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
+  await page.goto('/data/permission-request?target=zone1.platform1.commerce.sales.orders')
+  await expect(selected(page)).toHaveCount(1)
+  await target(page).click()
+  const orders = treeItem(page, 'orders 사용 중')
+  await toggleCheck(page, 'orders 사용 중')
+  await expect(orders).toHaveAttribute('aria-selected', 'false')
+  await toggleCheck(page, 'orders 사용 중')
+  await expect(orders).toHaveAttribute('aria-selected', 'true')
 })

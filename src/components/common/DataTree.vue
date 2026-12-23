@@ -3,6 +3,7 @@ import { Check, ChevronRight, File, Folder } from '@lucide/vue'
 import { TreeItem, TreeRoot } from 'reka-ui'
 import { computed, ref, watch } from 'vue'
 import type { SearchNode } from '@/api/search'
+import type { TreeItemStatus } from './types'
 
 // 데이터를 고르는 트리. 이름은 aria-label 또는 aria-labelledby 로 지정
 // 방향키로 이동·펼치기, Enter로 선택 (reka-ui Tree 기본 동작)
@@ -14,6 +15,8 @@ const props = defineProps<{
   defaultExpanded?: string[]
   /** 여러 개를 체크해서 선택. 체크박스를 눌러야만 체크되고, 줄의 나머지 영역은 펼치고 접기만 함 */
   multiple?: boolean
+  /** 항목 id별 상태 배지와 선택 가능 여부 */
+  itemStatus?: Map<string, TreeItemStatus>
 }>()
 
 const emit = defineEmits<{
@@ -24,6 +27,10 @@ const emit = defineEmits<{
 const expanded = ref<string[]>([])
 
 const selectedNodes = computed(() => props.selectedPaths.map((path) => path.at(-1)!))
+const selectedIds = computed(() => new Set(selectedNodes.value.map((node) => node.id)))
+const isLocked = ({ id }: SearchNode) =>
+  !!props.itemStatus?.get(id)?.disabled && !selectedIds.value.has(id)
+
 const parentIds = (paths: SearchNode[][]) =>
   paths.flatMap((path) => path.slice(0, -1).map((node) => node.id))
 
@@ -60,6 +67,7 @@ function onSelect(event: TreeEvent, node: SearchNode) {
   if (props.multiple) event.preventDefault()
   // 키보드(Enter)로는 그대로 체크할 수 있음
   if (props.multiple && isClick(event) && !isCheckboxClick(event)) return
+  if (isLocked(node)) return
   emit('select', node)
 }
 
@@ -104,21 +112,37 @@ function onToggle(event: TreeEvent) {
       <span
         v-if="multiple"
         data-tree-checkbox
-        class="group/checkbox -mx-1 flex h-8 shrink-0 cursor-pointer items-center px-1"
+        class="group/checkbox -mx-1 flex h-8 shrink-0 items-center px-1"
+        :class="isLocked(item.value) ? 'cursor-not-allowed' : 'cursor-pointer'"
       >
         <span
           class="flex size-4 items-center justify-center rounded-[4px] border"
           :class="
             isSelected
               ? 'bg-primary border-primary text-primary-foreground'
-              : 'border-input group-hover/checkbox:border-foreground/50'
+              : isLocked(item.value)
+                ? 'border-input bg-muted opacity-60'
+                : 'border-input group-hover/checkbox:border-foreground/50'
           "
         >
           <Check v-if="isSelected" class="size-3" />
         </span>
       </span>
-      <component :is="item.hasChildren ? Folder : File" class="size-4 shrink-0" />
-      <span class="truncate">{{ item.value.name }}</span>
+      <component
+        :is="item.hasChildren ? Folder : File"
+        class="size-4 shrink-0"
+        :class="isLocked(item.value) && 'text-muted-foreground'"
+      />
+      <span class="truncate" :class="isLocked(item.value) && 'text-muted-foreground'">{{
+        item.value.name
+      }}</span>
+      <span
+        v-if="itemStatus?.has(item.value.id)"
+        class="shrink-0 rounded-md px-2 py-0.5 text-xs font-medium"
+        :class="itemStatus.get(item.value.id)!.class"
+      >
+        {{ itemStatus.get(item.value.id)!.label }}
+      </span>
     </TreeItem>
   </TreeRoot>
 </template>

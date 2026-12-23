@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', async ({ page }) => {
   await page.goto('/data/my-permissions')
-  const first = page.getByRole('button', { name: 'orders 외 2개' })
+  const first = page.getByRole('button', { name: 'platform2 외 2개' })
   const targets = page.getByRole('list', { name: '대상 데이터' })
   await expect(first).toHaveAttribute('aria-expanded', 'false')
   await expect(targets).toHaveCount(0)
@@ -12,8 +12,8 @@ test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', asy
   await page.keyboard.press('Enter')
   await expect(first).toHaveAttribute('aria-expanded', 'true')
   await expect(targets.getByRole('listitem')).toHaveCount(3)
-  await expect(targets).toContainText('zone1 / platform1 / commerce / sales / daily_sales')
-  await expect(page.getByText('연말 매출 분석')).toBeVisible()
+  await expect(targets).toContainText('zone2 / platform1 / marketing / campaign / surveys')
+  await expect(page.getByText('연말 고객 반응 분석')).toBeVisible()
 
   // 줄의 다른 곳을 눌러도 접힘
   await page.getByRole('cell', { name: '2026-12-22', exact: true }).click()
@@ -39,9 +39,9 @@ test('좁은 화면에서는 숨긴 항목을 펼친 영역에서 볼 수 있다
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/data/my-permissions')
   const period = page.getByText('2026-12-23 ~ 2027-01-31').filter({ visible: true })
-  await expect(page.getByRole('button', { name: 'orders 외 2개' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'platform2 외 2개' })).toBeVisible()
   await expect(period).toHaveCount(0)
-  await page.getByRole('button', { name: 'orders 외 2개' }).click()
+  await page.getByRole('button', { name: 'platform2 외 2개' }).click()
   await expect(period).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

@@ -16,24 +16,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePagination } from '@/composables/usePagination'
+import { requestStatus } from '@/lib/permissionStatus'
 
 const { data, error, isPending, refetch } = useQuery({
   queryKey: ['permission-requests'],
   queryFn: permissionRequestApi.list,
 })
 const permissions = computed(() => data.value ?? [])
-
-const statusLabel: Record<PermissionStatus, string> = {
-  pending: '검토 중',
-  active: '승인',
-  reject: '반려',
-}
-
-const statusClass: Record<PermissionStatus, string> = {
-  active: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  reject: 'bg-destructive/10 text-destructive',
-  pending: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-}
 
 /** 필터와 상태 정렬에 쓰는 순서 */
 const statusOrder: PermissionStatus[] = ['pending', 'active', 'reject']
@@ -43,7 +32,7 @@ const filters = computed(() => [
   { value: 'all' as const, label: '전체', count: permissions.value.length },
   ...statusOrder.map((status) => ({
     value: status,
-    label: statusLabel[status],
+    label: requestStatus[status].label,
     count: permissions.value.filter((permission) => permission.status === status).length,
   })),
 ])
@@ -164,9 +153,9 @@ function toggle(id: string) {
               <TableCell class="pr-6 text-right">
                 <span
                   class="rounded-md px-2 py-0.5 text-xs font-medium"
-                  :class="statusClass[permission.status]"
+                  :class="requestStatus[permission.status].class"
                 >
-                  {{ statusLabel[permission.status] }}
+                  {{ requestStatus[permission.status].label }}
                 </span>
               </TableCell>
             </TableRow>

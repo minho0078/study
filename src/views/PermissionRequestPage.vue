@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useMutation, useQuery } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
+import { grantedPermissionApi } from '@/api/grantedPermissions'
 import { permissionRequestApi } from '@/api/permissionRequests'
-import { findNodePath, searchApi } from '@/api/search'
-import { DataTreeSelect } from '@/components/common'
+import { findNodePath, searchApi, type SearchNode } from '@/api/search'
+import { DataTreeSelect, type TreeItemStatus } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { getGrantedStatus, requestStatus, type StatusBadge } from '@/lib/permissionStatus'
 
 /** 오늘 날짜 (사용자 PC 시간 기준 YYYY-MM-DD) */
 function today() {
@@ -101,6 +103,49 @@ const {
 })
 const tree = computed(() => treeData.value?.tree ?? [])
 
+// 이미 갖고 있거나 신청해 둔 데이터는 상태를 표시하고 고르지 못하게 함
+const granted = useQuery({ queryKey: ['granted-permissions'], queryFn: grantedPermissionApi.list })
+const requests = useQuery({
+  queryKey: ['permission-requests'],
+  queryFn: permissionRequestApi.list,
+})
+const isAccessLoading = computed(() => granted.isPending.value || requests.isPending.value)
+const accessError = computed(() => granted.error.value ?? requests.error.value)
+
+/** 기간 연장·재신청으로 채운 데이터. 이미 권한이 있어도 신청할 수 있음 */
+const prefilledIds = computed(() => {
+  const request = previous.value?.id === reapplyId.value ? previous.value : undefined
+  return new Set([...queryTargets.value, ...(request?.targets.map((item) => item.id) ?? [])])
+})
+
+const itemStatus = computed(() => {
+  const owned = new Map<string, StatusBadge>()
+  for (const permission of granted.data.value ?? []) {
+    const status = getGrantedStatus(permission)
+    // 만료된 권한은 다시 신청할 수 있음
+    if (!status.expired) owned.set(permission.target, status)
+  }
+  const pending = new Set(
+    (requests.data.value ?? [])
+      .filter((request) => request.status === 'pending')
+      .flatMap((request) => request.targets.map((item) => item.id)),
+  )
+
+  // 상위 데이터의 권한이나 신청은 하위 데이터에도 적용됨
+  const result = new Map<string, TreeItemStatus>()
+  const visit = (nodes: SearchNode[], parentOwned?: StatusBadge, parentPending = false) => {
+    for (const node of nodes) {
+      const ownedStatus = owned.get(node.id) ?? parentOwned
+      const isPending = parentPending || pending.has(node.id)
+      const status = ownedStatus ?? (isPending ? requestStatus.pending : undefined)
+      if (status) result.set(node.id, { ...status, disabled: !prefilledIds.value.has(node.id) })
+      visit(node.children ?? [], ownedStatus, isPending)
+    }
+  }
+  visit(tree.value)
+  return result
+})
+
 // 미리 채운 데이터 중 트리에 없는 것(삭제된 데이터 등)은 제외
 function removeUnknownTargets() {
   if (!treeData.value) return
@@ -121,10 +166,13 @@ watch(
   },
 )
 
+const queryClient = useQueryClient()
 const { mutate, error, isPending } = useMutation({
   mutationFn: permissionRequestApi.create,
   onSuccess: () => {
     toast.success('권한을 신청했습니다.')
+    // 방금 신청한 데이터가 검토 중으로 표시되도록 신청 내역을 다시 조회
+    queryClient.invalidateQueries({ queryKey: ['permission-requests'], exact: true })
     form.value = emptyForm()
     submitted.value = false
     if (isExtension.value || reapplyId.value) router.replace({ name: 'permission-request' })
@@ -175,13 +223,17 @@ function submit() {
             <DataTreeSelect
               id="target"
               v-model="form.targets"
-              :items="tree"
-              :is-loading="isTreeFetching"
+              :items="isAccessLoading ? [] : tree"
+              :item-status="itemStatus"
+              :is-loading="isTreeFetching || isAccessLoading"
               :error="treeError"
               placeholder="데이터를 선택하세요"
               :aria-invalid="!!errors.targets"
               @retry="refetchTree()"
             />
+            <p v-if="accessError" role="alert" class="text-destructive text-sm">
+              이미 갖고 있거나 신청한 데이터를 확인하지 못했습니다. {{ accessError.message }}
+            </p>
             <FieldError :errors="errors.targets" />
           </Field>
         </FieldGroup>

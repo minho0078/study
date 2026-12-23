@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { grantedPermissionApi } from '@/api/grantedPermissions'
 import { ListPagination, SortableTableHead, type SortDirection } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,160 +15,26 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePagination } from '@/composables/usePagination'
+import { daysUntil, getGrantedStatus } from '@/lib/permissionStatus'
 
-interface GrantedPermission {
-  id: string
-  /** 권한을 받은 데이터 (탐색 트리 항목의 id) */
-  target: string
-  /** 최상위 항목부터 권한을 받은 데이터까지의 이름 */
-  path: string[]
-  /** 데이터 종류 (예: Zone, Table) */
-  dataType: string
-  /** 사용 기간 (YYYY-MM-DD, 종료일 포함) */
-  startDate: string
-  endDate: string
-}
-
-// TODO: 보유 권한 조회 API가 준비되면 useQuery 조회로 교체 (지금은 샘플 데이터)
-const permissions: GrantedPermission[] = [
-  {
-    id: 'G-12',
-    target: 'zone1.platform1.commerce.sales.orders',
-    path: ['zone1', 'platform1', 'commerce', 'sales', 'orders'],
-    dataType: 'Table',
-    startDate: '2026-12-18',
-    endDate: '2027-03-31',
-  },
-  {
-    id: 'G-11',
-    target: 'zone2.platform1.crm',
-    path: ['zone2', 'platform1', 'crm'],
-    dataType: 'Database',
-    startDate: '2026-12-10',
-    endDate: '2027-01-10',
-  },
-  {
-    id: 'G-10',
-    target: 'zone1.platform1.commerce.sales.daily_sales',
-    path: ['zone1', 'platform1', 'commerce', 'sales', 'daily_sales'],
-    dataType: 'Table',
-    startDate: '2026-09-01',
-    endDate: '2026-11-30',
-  },
-  {
-    id: 'G-9',
-    target: 'zone2.platform1.marketing.campaign.campaigns',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'campaigns'],
-    dataType: 'Table',
-    startDate: '2026-08-20',
-    endDate: '2027-02-19',
-  },
-  {
-    id: 'G-8',
-    target: 'zone2.platform1.marketing.campaign.coupons',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'coupons'],
-    dataType: 'Table',
-    startDate: '2026-08-03',
-    endDate: '2027-08-02',
-  },
-  {
-    id: 'G-7',
-    target: 'zone2.platform1.marketing.campaign.events',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'events'],
-    dataType: 'Table',
-    startDate: '2026-07-21',
-    endDate: '2027-01-20',
-  },
-  {
-    id: 'G-6',
-    target: 'zone2.platform1.marketing.campaign.segments',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'segments'],
-    dataType: 'Table',
-    startDate: '2026-07-06',
-    endDate: '2026-12-31',
-  },
-  {
-    id: 'G-5',
-    target: 'zone2.platform1.marketing.campaign.banners',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'banners'],
-    dataType: 'Table',
-    startDate: '2026-06-15',
-    endDate: '2027-06-14',
-  },
-  {
-    id: 'G-4',
-    target: 'zone2.platform1.marketing.campaign.clicks',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'clicks'],
-    dataType: 'Table',
-    startDate: '2026-06-01',
-    endDate: '2026-08-31',
-  },
-  {
-    id: 'G-3',
-    target: 'zone2.platform1.marketing.campaign.impressions',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'impressions'],
-    dataType: 'Table',
-    startDate: '2026-05-18',
-    endDate: '2027-05-17',
-  },
-  {
-    id: 'G-2',
-    target: 'zone2.platform1.marketing.campaign.signups',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'signups'],
-    dataType: 'Table',
-    startDate: '2026-05-04',
-    endDate: '2027-05-03',
-  },
-  {
-    id: 'G-1',
-    target: 'zone2.platform1.marketing.campaign.referrals',
-    path: ['zone2', 'platform1', 'marketing', 'campaign', 'referrals'],
-    dataType: 'Table',
-    startDate: '2026-04-13',
-    endDate: '2026-10-12',
-  },
-]
-
-/** 만료가 이만큼 남으면 남은 날짜를 표시 */
-const EXPIRING_DAYS = 30
-
-/** 오늘(사용자 PC 시간 기준)부터 날짜까지 남은 일수. 지났으면 음수 */
-function daysUntil(date: string) {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((new Date(year, month - 1, day).getTime() - today.getTime()) / 86_400_000)
-}
-
-/** order는 상태로 정렬할 때의 순서 (먼저 확인해야 하는 상태부터) */
-function getStatus({ startDate, endDate }: GrantedPermission) {
-  const days = daysUntil(endDate)
-  if (days < 0) return { order: 0, label: '만료', class: 'bg-foreground/10 text-muted-foreground' }
-  if (daysUntil(startDate) > 0)
-    return { order: 3, label: '사용 예정', class: 'bg-foreground/10 text-foreground' }
-  if (days <= EXPIRING_DAYS) {
-    return {
-      order: 1,
-      label: days ? `${days}일 남음` : '오늘 만료',
-      class: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    }
-  }
-  return {
-    order: 2,
-    label: '사용 중',
-    class: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  }
-}
-
-const rows = permissions.map((permission) => ({ ...permission, status: getStatus(permission) }))
+const { data, error, isPending, refetch } = useQuery({
+  queryKey: ['granted-permissions'],
+  queryFn: grantedPermissionApi.list,
+})
+const rows = computed(() =>
+  (data.value ?? []).map((permission) => ({
+    ...permission,
+    status: getGrantedStatus(permission),
+  })),
+)
 
 /** 상태 정렬 방향. 정렬하기 전에는 받은 순서 그대로 표시 */
 const sortDirection = ref<SortDirection>()
 const sortedRows = computed(() => {
-  if (!sortDirection.value) return rows
+  if (!sortDirection.value) return rows.value
   const sign = sortDirection.value === 'ascending' ? 1 : -1
   // 상태가 같으면 종료일 순
-  return [...rows].sort(
+  return [...rows.value].sort(
     (a, b) =>
       sign * (a.status.order - b.status.order || daysUntil(a.endDate) - daysUntil(b.endDate)),
   )
@@ -193,7 +61,9 @@ const pagePartlyChecked = computed(
 /** 체크한 데이터를 채운 권한 신청 화면 */
 const extendRoute = computed<RouteLocationRaw>(() => ({
   name: 'permission-request',
-  query: { target: rows.filter((row) => checked.value.includes(row.id)).map((row) => row.target) },
+  query: {
+    target: rows.value.filter((row) => checked.value.includes(row.id)).map((row) => row.target),
+  },
 }))
 </script>
 
@@ -273,7 +143,16 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
               </span>
             </TableCell>
           </TableRow>
-          <TableEmpty v-if="!rows.length" :colspan="4">보유한 권한이 없습니다.</TableEmpty>
+          <TableEmpty v-if="isPending" :colspan="4">불러오는 중…</TableEmpty>
+          <TableEmpty v-else-if="error" :colspan="4">
+            <div role="alert" class="flex flex-wrap items-center justify-center gap-3">
+              <p class="text-destructive">권한 목록을 불러오지 못했습니다. {{ error.message }}</p>
+              <Button type="button" variant="outline" size="sm" @click="refetch()"
+                >다시 시도</Button
+              >
+            </div>
+          </TableEmpty>
+          <TableEmpty v-else-if="!rows.length" :colspan="4">보유한 권한이 없습니다.</TableEmpty>
         </TableBody>
       </Table>
       <ListPagination v-model:page="page" :total="rows.length" inset />
