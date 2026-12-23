@@ -70,3 +70,6 @@ export interface BreadcrumbSibling {
   /** 현재 브레드크럼 항목인지 여부 */
   active: boolean
 }
+
+/** 표 정렬 방향 (aria-sort 값) */
+export type SortDirection = 'ascending' | 'descending'

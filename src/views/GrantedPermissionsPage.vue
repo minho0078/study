@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, ArrowUpDown } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { SortableTableHead, type SortDirection } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -88,7 +88,7 @@ function getStatus({ startDate, endDate }: GrantedPermission) {
 const rows = permissions.map((permission) => ({ ...permission, status: getStatus(permission) }))
 
 /** 상태 정렬 방향. 정렬하기 전에는 받은 순서 그대로 표시 */
-const sortDirection = ref<'ascending' | 'descending'>()
+const sortDirection = ref<SortDirection>()
 const sortedRows = computed(() => {
   if (!sortDirection.value) return rows
   const sign = sortDirection.value === 'ascending' ? 1 : -1
@@ -98,13 +98,6 @@ const sortedRows = computed(() => {
       sign * (a.status.order - b.status.order || daysUntil(a.endDate) - daysUntil(b.endDate)),
   )
 })
-const sortIcon = computed(() => {
-  if (!sortDirection.value) return ArrowUpDown
-  return sortDirection.value === 'ascending' ? ArrowUp : ArrowDown
-})
-function toggleSort() {
-  sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending'
-}
 
 /** 체크한 권한의 id */
 const checked = ref<string[]>([])
@@ -146,21 +139,14 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
             </TableHead>
             <TableHead>대상 데이터</TableHead>
             <TableHead class="w-56 max-md:hidden">사용 기간</TableHead>
-            <TableHead class="w-28 p-0" :aria-sort="sortDirection ?? 'none'">
-              <button
-                type="button"
-                class="focus-visible:ring-ring/50 flex h-10 w-full cursor-pointer items-center justify-end gap-1 pr-6 outline-none focus-visible:ring-3 focus-visible:ring-inset"
-                @click="toggleSort"
-              >
-                상태
-                <component
-                  :is="sortIcon"
-                  aria-hidden="true"
-                  class="size-3.5"
-                  :class="{ 'text-muted-foreground': !sortDirection }"
-                />
-              </button>
-            </TableHead>
+            <SortableTableHead
+              class="w-28"
+              align="right"
+              :direction="sortDirection"
+              @sort="sortDirection = $event"
+            >
+              상태
+            </SortableTableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

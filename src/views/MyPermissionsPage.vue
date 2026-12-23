@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { permissionRequestApi, type PermissionStatus } from '@/api/permissionRequests'
+import { SortableTableHead, type SortDirection } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -33,10 +34,13 @@ const statusClass: Record<PermissionStatus, string> = {
   pending: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
 }
 
+/** 필터와 상태 정렬에 쓰는 순서 */
+const statusOrder: PermissionStatus[] = ['pending', 'active', 'reject']
+
 const filter = ref<PermissionStatus | 'all'>('all')
 const filters = computed(() => [
   { value: 'all' as const, label: '전체', count: permissions.value.length },
-  ...(['pending', 'active', 'reject'] as const).map((status) => ({
+  ...statusOrder.map((status) => ({
     value: status,
     label: statusLabel[status],
     count: permissions.value.filter((permission) => permission.status === status).length,
@@ -45,6 +49,23 @@ const filters = computed(() => [
 const rows = computed(() =>
   permissions.value.filter(({ status }) => filter.value === 'all' || status === filter.value),
 )
+
+/** 정렬할 열과 방향. 정렬하기 전에는 받은 순서 그대로 표시 */
+const sort = ref<{ key: 'status' | 'requestedAt'; direction: SortDirection }>()
+const directionOf = (key: 'status' | 'requestedAt') =>
+  sort.value?.key === key ? sort.value.direction : undefined
+
+const sortedRows = computed(() => {
+  if (!sort.value) return rows.value
+  const { key, direction } = sort.value
+  const sign = direction === 'ascending' ? 1 : -1
+  return [...rows.value].sort((a, b) => {
+    const byDate = a.requestedAt.localeCompare(b.requestedAt)
+    if (key === 'requestedAt') return sign * byDate
+    // 상태가 같으면 방향과 관계없이 최근 신청부터
+    return sign * (statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status)) || -byDate
+  })
+})
 
 /** 펼쳐 둔 신청의 id */
 const opened = ref<string[]>([])
@@ -83,12 +104,25 @@ function toggle(id: string) {
           <TableRow class="bg-muted/50 hover:bg-muted/50">
             <TableHead class="pl-6">대상 데이터</TableHead>
             <TableHead class="w-56 max-md:hidden">사용 기간</TableHead>
-            <TableHead class="w-28 max-md:hidden">신청일</TableHead>
-            <TableHead class="w-24 pr-6 text-right">상태</TableHead>
+            <SortableTableHead
+              class="w-28 max-md:hidden"
+              :direction="directionOf('requestedAt')"
+              @sort="sort = { key: 'requestedAt', direction: $event }"
+            >
+              신청일
+            </SortableTableHead>
+            <SortableTableHead
+              class="w-24"
+              align="right"
+              :direction="directionOf('status')"
+              @sort="sort = { key: 'status', direction: $event }"
+            >
+              상태
+            </SortableTableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          <template v-for="permission in rows" :key="permission.id">
+          <template v-for="permission in sortedRows" :key="permission.id">
             <!-- 버튼을 누른 클릭도 줄까지 전달되므로 여기서만 처리 -->
             <TableRow
               class="cursor-pointer has-aria-expanded:bg-transparent has-aria-expanded:hover:bg-muted/50"

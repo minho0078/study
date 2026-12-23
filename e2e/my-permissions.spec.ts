@@ -23,7 +23,7 @@ test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', asy
 
 test('상태별로 골라 볼 수 있다', async ({ page }) => {
   await page.goto('/data/my-permissions')
-  const requests = page.getByRole('table').getByRole('button')
+  const requests = page.getByRole('cell').getByRole('button')
   await expect(requests).toHaveCount(4)
 
   await page.getByRole('button', { name: '승인 2' }).click()
@@ -56,13 +56,13 @@ test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', asyn
   // 반려가 아닌 신청에는 버튼이 없음
   for (const name of ['검토 중 1', '승인 2']) {
     await page.getByRole('button', { name }).click()
-    await page.getByRole('table').getByRole('button').first().click()
+    await page.getByRole('cell').getByRole('button').first().click()
     await expect(page.getByRole('list', { name: '대상 데이터' })).toHaveCount(1)
     await expect(reapply).toHaveCount(0)
   }
 
   await page.getByRole('button', { name: '반려 1' }).click()
-  await page.getByRole('table').getByRole('button', { name: 'crm' }).click()
+  await page.getByRole('cell').getByRole('button', { name: 'crm' }).click()
   await reapply.click()
   await expect(page).toHaveURL('/data/permission-request?reapply=P-1002')
 
@@ -101,4 +101,36 @@ test('재신청할 때 지난 종료일은 비워 두고, 없는 신청 번호�
   await page.goto('/data/permission-request?reapply=unknown')
   await expect(page.getByText(/이전 신청 내용을 불러오지 못했습니다/)).toBeVisible()
   await expect(page.getByLabel('신청 사유')).toHaveValue('')
+})
+
+test('신청일과 상태로 정렬할 수 있다', async ({ page }) => {
+  await page.goto('/data/my-permissions')
+  const dates = page.getByRole('cell', { name: /^\d{4}-\d{2}-\d{2}$/ })
+  const dateHeader = page.getByRole('columnheader', { name: '신청일' })
+  const statusHeader = page.getByRole('columnheader', { name: '상태' })
+  await expect(dates).toHaveText(['2026-12-22', '2026-12-18', '2026-12-15', '2026-12-10'])
+
+  await dateHeader.getByRole('button').click()
+  await expect(dateHeader).toHaveAttribute('aria-sort', 'ascending')
+  await expect(dates).toHaveText(['2026-12-10', '2026-12-15', '2026-12-18', '2026-12-22'])
+  await dateHeader.getByRole('button').click()
+  await expect(dateHeader).toHaveAttribute('aria-sort', 'descending')
+  await expect(dates).toHaveText(['2026-12-22', '2026-12-18', '2026-12-15', '2026-12-10'])
+
+  // 검토 중, 승인(최근 신청부터), 반려
+  await statusHeader.getByRole('button').click()
+  await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending')
+  await expect(dateHeader).toHaveAttribute('aria-sort', 'none')
+  await expect(dates).toHaveText(['2026-12-22', '2026-12-18', '2026-12-10', '2026-12-15'])
+  await statusHeader.getByRole('button').click()
+  await expect(dates).toHaveText(['2026-12-15', '2026-12-18', '2026-12-10', '2026-12-22'])
+
+  // 펼친 내용은 그 신청 바로 아래에 있고, 상태별로 골라도 정렬이 유지됨
+  await page.getByRole('button', { name: '승인 2' }).click()
+  await dateHeader.getByRole('button').click()
+  await expect(dates).toHaveText(['2026-12-10', '2026-12-18'])
+  await page.getByRole('cell').getByRole('button', { name: 'orders' }).click()
+  await dateHeader.getByRole('button').click()
+  await expect(dates).toHaveText(['2026-12-18', '2026-12-10'])
+  await expect(page.locator('tbody tr').nth(1)).toContainText('P-1003')
 })
