@@ -18,7 +18,7 @@ const router = createRouter({
       meta: { public: true },
     },
     {
-      path: '/',
+      path: '/dashboard',
       component: () => import('@/layouts/AdminLayout.vue'),
       children: [
         {
@@ -28,10 +28,44 @@ const router = createRouter({
           meta: { title: '대시보드' },
         },
         {
-          path: 'members',
+          path: '/members',
           name: 'members',
           component: () => import('@/views/MembersPage.vue'),
           meta: { title: '회원 관리', roles: ['ADMIN', 'MANAGER'] },
+        },
+      ],
+    },
+    {
+      // 상단 GNB 레이아웃을 쓰는 화면 (GNB 메뉴는 GnbLayout.vue에서 정의)
+      path: '/',
+      component: () => import('@/layouts/GnbLayout.vue'),
+      children: [
+        {
+          path: '',
+          name: 'main',
+          component: () => import('@/views/MainPage.vue'),
+        },
+        {
+          // 검색어는 ?q= 로 전달
+          path: 'search',
+          name: 'search',
+          component: () => import('@/views/SearchPage.vue'),
+        },
+        {
+          path: 'data/permission-request',
+          name: 'permission-request',
+          component: () => import('@/views/PermissionRequestPage.vue'),
+        },
+        {
+          path: 'data/my-permissions',
+          name: 'my-permissions',
+          component: () => import('@/views/MyPermissionsPage.vue'),
+        },
+        {
+          // GNB·사이드바의 프로필 메뉴에서 이동
+          path: 'mypage',
+          name: 'mypage',
+          component: () => import('@/views/MyPage.vue'),
         },
       ],
     },
@@ -45,6 +79,12 @@ const router = createRouter({
       path: '/pub',
       name: 'pub',
       component: () => import('@/views/PubPage.vue'),
+    },
+    {
+      path: '/test',
+      name: 'test',
+      component: () => import('@/views/TestPage.vue'),
+      meta: { public: true },
     },
     {
       path: '/sidebar',

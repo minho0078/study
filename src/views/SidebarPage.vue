@@ -14,6 +14,9 @@ import {
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import { sidebarDemoZones } from '@/router/sidebarDemoRoutes'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
 
 // 샘플 데이터
 const user: SidebarUser = {
@@ -36,7 +39,7 @@ function onProjectAction(action: NavProjectAction, project: NavProject) {
       :zones="sidebarDemoZones"
       :user="user"
       @project-action="onProjectAction"
-      @logout="toast('Log out')"
+      @logout="auth.logout()"
     />
     <SidebarInset>
       <PageHeader :breadcrumbs="breadcrumbs" />

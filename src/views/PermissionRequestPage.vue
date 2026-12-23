@@ -1,0 +1,165 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useMutation } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
+import { z } from 'zod'
+import { permissionRequestApi } from '@/api/permissionRequests'
+import { Button } from '@/components/ui/button'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+
+const permissionTypes = [
+  { value: 'read', label: '조회' },
+  { value: 'write', label: '수정' },
+] as const
+
+/** 오늘 날짜 (사용자 PC 시간 기준 YYYY-MM-DD) */
+function today() {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+const schema = z
+  .object({
+    target: z.string().trim().min(1, '대상 데이터를 입력해 주세요.'),
+    type: z.enum(['read', 'write']),
+    startDate: z
+      .string()
+      .min(1, '시작일을 선택해 주세요.')
+      .refine((v) => !v || v >= today(), '시작일은 오늘 이후여야 합니다.'),
+    endDate: z.string().min(1, '종료일을 선택해 주세요.'),
+    reason: z.string().trim().min(1, '신청 사유를 입력해 주세요.'),
+  })
+  .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, {
+    path: ['endDate'],
+    message: '종료일은 시작일과 같거나 이후여야 합니다.',
+    // 다른 항목에 오류가 있어도 기간 오류를 함께 표시
+    when: () => true,
+  })
+
+type Form = z.infer<typeof schema>
+
+const emptyForm = (): Form => ({
+  target: '',
+  type: 'read',
+  startDate: today(),
+  endDate: '',
+  reason: '',
+})
+
+const form = ref(emptyForm())
+// 신청을 한 번 누른 뒤부터 오류를 표시하고, 입력을 고치면 바로 갱신
+const submitted = ref(false)
+
+const errors = computed(() => {
+  if (!submitted.value) return {}
+  const result = schema.safeParse(form.value)
+  return result.success ? {} : z.flattenError(result.error).fieldErrors
+})
+
+const { mutate, error, isPending } = useMutation({
+  mutationFn: permissionRequestApi.create,
+  onSuccess: () => {
+    toast.success('권한을 신청했습니다.')
+    form.value = emptyForm()
+    submitted.value = false
+  },
+})
+
+function submit() {
+  if (isPending.value) return
+  submitted.value = true
+  const result = schema.safeParse(form.value)
+  if (result.success) mutate(result.data)
+}
+</script>
+
+<template>
+  <section class="mx-auto w-full max-w-3xl space-y-6">
+    <h1 class="text-2xl font-semibold">권한 신청</h1>
+
+    <form novalidate @submit.prevent="submit">
+      <FieldGroup>
+        <Field :data-invalid="!!errors.target">
+          <FieldLabel for="target">대상 데이터</FieldLabel>
+          <Input
+            id="target"
+            v-model="form.target"
+            placeholder="예: sales.orders"
+            :aria-invalid="!!errors.target"
+          />
+          <FieldError :errors="errors.target" />
+        </Field>
+
+        <Field role="radiogroup" aria-labelledby="type-label">
+          <span id="type-label" class="text-sm font-medium">권한 종류</span>
+          <div class="flex gap-6">
+            <label
+              v-for="item in permissionTypes"
+              :key="item.value"
+              class="flex items-center gap-2 text-sm"
+            >
+              <input
+                v-model="form.type"
+                type="radio"
+                name="type"
+                :value="item.value"
+                class="accent-primary size-4"
+              />
+              {{ item.label }}
+            </label>
+          </div>
+        </Field>
+
+        <div class="grid items-start gap-4 sm:grid-cols-2">
+          <Field :data-invalid="!!errors.startDate">
+            <FieldLabel for="start-date">사용 시작일</FieldLabel>
+            <Input
+              id="start-date"
+              v-model="form.startDate"
+              type="date"
+              :min="today()"
+              :aria-invalid="!!errors.startDate"
+            />
+            <FieldError :errors="errors.startDate" />
+          </Field>
+          <Field :data-invalid="!!errors.endDate">
+            <FieldLabel for="end-date">사용 종료일</FieldLabel>
+            <Input
+              id="end-date"
+              v-model="form.endDate"
+              type="date"
+              :min="form.startDate || today()"
+              :aria-invalid="!!errors.endDate"
+            />
+            <FieldError :errors="errors.endDate" />
+          </Field>
+        </div>
+
+        <Field :data-invalid="!!errors.reason">
+          <FieldLabel for="reason">신청 사유</FieldLabel>
+          <textarea
+            id="reason"
+            v-model="form.reason"
+            rows="5"
+            placeholder="데이터를 사용하는 목적을 입력하세요"
+            :aria-invalid="!!errors.reason"
+            class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 w-full rounded-md border bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
+          />
+          <FieldError :errors="errors.reason" />
+        </Field>
+
+        <p v-if="error" role="alert" class="text-destructive text-sm">
+          신청하지 못했습니다. {{ error.message }}
+        </p>
+
+        <div class="flex justify-end">
+          <Button type="submit" :disabled="isPending">
+            {{ isPending ? '신청 중…' : '신청' }}
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  </section>
+</template>

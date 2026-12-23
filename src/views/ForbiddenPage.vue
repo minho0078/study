@@ -33,7 +33,7 @@ const from = computed(() => (typeof route.query.from === 'string' ? route.query.
 
     <div class="flex gap-2">
       <Button variant="outline" @click="router.back()">이전 페이지</Button>
-      <Button @click="router.push({ name: 'dashboard' })">홈으로</Button>
+      <Button @click="router.push({ name: 'main' })">홈으로</Button>
     </div>
   </main>
 </template>

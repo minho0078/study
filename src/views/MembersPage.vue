@@ -1,44 +1,47 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { Trash2 } from '@lucide/vue'
-import { http } from '@/api/http'
+import { memberApi } from '@/api/members'
 import { usePermission } from '@/composables/usePermission'
 import { Button } from '@/components/ui/button'
 
-interface Member {
-  id: number
-  name: string
-  email: string
-}
-
 const { can } = usePermission()
-const members = ref<Member[]>([])
-const loading = ref(true)
+const queryClient = useQueryClient()
 
-onMounted(async () => {
-  try {
-    const { data } = await http.get<Member[]>('/members')
-    members.value = data
-  } catch (e) {
-    // 401/403은 http.ts 인터셉터가 화면 이동까지 처리함
-    console.error(e)
-  } finally {
-    loading.value = false
-  }
+// 401/403은 http.ts 인터셉터가 화면 이동까지 처리함
+const {
+  data: members,
+  error,
+  isPending,
+} = useQuery({
+  queryKey: ['members'],
+  queryFn: memberApi.list,
 })
 
-async function remove(id: number) {
-  // 버튼을 숨겨도 서버에서 다시 권한을 검사해야 함 (403이면 인터셉터가 처리)
-  await http.delete(`/members/${id}`)
-  members.value = members.value.filter((m) => m.id !== id)
-}
+// 버튼을 숨겨도 서버에서 다시 권한을 검사해야 함 (403이면 인터셉터가 처리)
+const {
+  mutate: remove,
+  error: removeError,
+  isPending: isRemoving,
+} = useMutation({
+  mutationFn: memberApi.remove,
+  // 삭제 후 목록을 다시 조회. return하면 조회가 끝날 때까지 isRemoving이 유지됨
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
+})
 </script>
 
 <template>
   <section class="space-y-4">
     <h1 class="text-2xl font-semibold">회원 관리</h1>
 
-    <p v-if="loading" class="text-sm text-muted-foreground">불러오는 중…</p>
+    <p v-if="removeError" class="text-sm text-destructive">
+      삭제하지 못했습니다. {{ removeError.message }}
+    </p>
+
+    <p v-if="isPending" class="text-sm text-muted-foreground">불러오는 중…</p>
+    <p v-else-if="error && !members" class="text-sm text-destructive">
+      목록을 불러오지 못했습니다. {{ error.message }}
+    </p>
 
     <table v-else class="w-full text-sm">
       <thead class="border-b text-left text-muted-foreground">
@@ -54,7 +57,13 @@ async function remove(id: number) {
           <td>{{ m.email }}</td>
           <td>
             <!-- MANAGER는 조회만, ADMIN만 삭제 버튼 보임 -->
-            <Button v-if="can('ADMIN')" variant="ghost" size="icon" @click="remove(m.id)">
+            <Button
+              v-if="can('ADMIN')"
+              variant="ghost"
+              size="icon"
+              :disabled="isRemoving"
+              @click="remove(m.id)"
+            >
               <Trash2 class="size-4" />
             </Button>
           </td>

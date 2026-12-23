@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import App from './App.vue'
 import router from './router'
 import { setAuthErrorHandler } from './api/http'
@@ -12,6 +13,13 @@ const pinia = createPinia()
 // 순서 중요: 라우터 가드가 스토어를 쓰므로 Pinia를 먼저 등록
 app.use(pinia)
 app.use(router)
+app.use(VueQueryPlugin, {
+  queryClientConfig: {
+    // 기본값(3회 재시도)이면 401/403도 반복 호출되고 오류 표시가 늦어지므로 끈다.
+    // 재시도가 필요한 조회는 useQuery에서 개별로 retry를 지정
+    defaultOptions: { queries: { retry: false } },
+  },
+})
 
 // http.ts는 라우터를 직접 import하지 않고, 여기서 "401/403이면 어디로 갈지"를 등록
 setAuthErrorHandler((status) => {

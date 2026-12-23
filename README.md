@@ -120,6 +120,78 @@ npm run lint
 
 ---
 
+## vue-query 도입 목적과 데이터레이크 적용 효과
+
+### 도입 목적
+
+`@tanstack/vue-query`는 서버에서 받아온 데이터(서버 상태)의 조회, 캐시, 갱신을 관리합니다. HTTP 요청 자체는 Axios가 담당합니다.
+
+| 구분 | 직접 구현 (`onMounted` + `ref`) | vue-query |
+| --- | --- | --- |
+| 로딩·오류 상태 | 화면마다 `loading`, `try/catch` 작성 | `isPending`, `error` 제공 |
+| 같은 데이터를 여러 곳에서 사용 | 컴포넌트마다 각각 요청 | `queryKey`가 같으면 진행 중인 요청과 캐시를 공유 |
+| 변경 후 목록 갱신 | 화면의 배열을 직접 수정 | `invalidateQueries`로 서버에서 다시 조회 |
+| 화면 재진입 | 매번 빈 화면에서 다시 로딩 | 캐시를 먼저 보여주고 필요하면 뒤에서 갱신 |
+
+역할은 다음과 같이 나눕니다.
+
+- **`src/api/*.ts`**: API 주소와 요청·응답 타입 정의 (Axios)
+- **vue-query**: 서버 데이터 (목록, 상세, 쿼리 결과)
+- **Pinia**: 로그인 사용자처럼 앱 전역에서 쓰는 상태
+
+### 데이터레이크 화면에서 기대하는 효과
+
+데이터레이크 조회는 스캔량이 많아 응답이 느리고, 쿼리 엔진에 따라 실행할 때마다 비용이 발생합니다. 그래서 불필요한 재조회를 줄이는 효과가 일반 화면보다 큽니다.
+
+| 데이터레이크 상황 | 활용 기능 | 기대 효과 |
+| --- | --- | --- |
+| 카탈로그·테이블·스키마처럼 자주 바뀌지 않는 메타데이터 | `staleTime` | 유효 시간 안에는 재요청 없이 캐시 사용 |
+| 대시보드의 여러 위젯이 같은 집계를 사용 | `queryKey` 공유 | 동시에 요청해도 한 번만 호출 |
+| 오래 걸리는 쿼리의 실행 상태 확인 | `refetchInterval` | 완료될 때까지만 상태를 확인하고 자동 중단 |
+| 필터·기간·페이지를 바꿔 가며 탐색 | 조건을 포함한 `queryKey`, `placeholderData` | 봤던 조건은 캐시로 바로 표시하고, 새 조건은 이전 결과를 유지한 채 로딩 |
+| 조회 중 조건 변경 또는 화면 이탈 | `queryFn`의 `signal` | 필요 없어진 HTTP 요청 취소 |
+| 적재 작업 실행이나 메타데이터 수정 후 | `invalidateQueries` | 관련된 데이터만 골라 갱신 |
+
+> 위 효과는 정성적인 기대 효과이며 이 프로젝트에서 측정한 값이 아닙니다. 도입 후 API 호출 수, 쿼리 스캔량, 화면 표시 시간을 비교해 확인합니다.
+
+### 적용 예시
+
+아래 `catalogApi`, `queryApi`는 설명용이며 아직 구현되어 있지 않습니다.
+
+```ts
+// 메타데이터: 10분 동안은 캐시 사용
+const { data: tables } = useQuery({
+  queryKey: ['catalog', 'tables', database],
+  queryFn: ({ signal }) => catalogApi.tables(database.value, signal),
+  staleTime: 10 * 60 * 1000,
+})
+
+// 쿼리 실행 상태: 실행 중일 때만 3초마다 확인
+const { data: run } = useQuery({
+  queryKey: ['query-runs', runId],
+  queryFn: ({ signal }) => queryApi.status(runId.value, signal),
+  refetchInterval: (query) => (query.state.data?.status === 'running' ? 3000 : false),
+})
+```
+
+### 적용 시 주의 사항
+
+- **`staleTime` 지정**: 기본값이 `0`이라 화면 재진입이나 창 복귀 때 다시 조회합니다. 비용이 큰 조회에는 `staleTime`을 반드시 지정하고, 필요하면 `refetchOnWindowFocus: false`를 함께 씁니다.
+- **재시도**: 이 프로젝트는 `src/main.ts`에서 조회 재시도를 껐습니다(`retry: false`). 필요한 조회에만 개별로 지정합니다.
+- **캐시 범위**: 캐시는 브라우저 탭의 메모리에만 있어 새로고침하면 사라지고 사용자끼리 공유되지 않습니다. 여러 사용자의 중복 쿼리는 백엔드나 쿼리 엔진의 결과 캐시로 줄입니다.
+- **긴 쿼리**: `src/api/http.ts`의 제한 시간은 15초입니다. 오래 걸리는 쿼리는 실행 요청, 상태 확인, 결과 조회 API로 나눕니다.
+- **취소 범위**: `signal`은 HTTP 요청만 취소합니다. 데이터레이크에서 실행 중인 쿼리까지 멈추려면 백엔드에 취소 API가 필요합니다.
+- **대용량 결과**: 캐시도 메모리를 쓰므로 결과 전체를 받지 말고 서버에서 페이지를 나눠 조회합니다.
+
+### 현재 적용 화면
+
+| 화면 | 적용 내용 |
+| --- | --- |
+| `src/views/TestPage.vue` | `useQuery` 조회 예제 (`/test`) |
+| `src/views/MembersPage.vue` | `useQuery` 목록 조회, `useMutation` 삭제 후 목록 갱신 |
+
+---
+
 ## 현재 설치 패키지 요약 (`init` 브랜치 기준)
 
 > **기준일**: 2026-12-22 · `init` 브랜치의 `package.json` / `package-lock.json` / `node_modules` 기준  
