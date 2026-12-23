@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowDown, ArrowUp, ArrowUpDown } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -64,24 +65,46 @@ function daysUntil(date: string) {
   return Math.round((new Date(year, month - 1, day).getTime() - today.getTime()) / 86_400_000)
 }
 
+/** order는 상태로 정렬할 때의 순서 (먼저 확인해야 하는 상태부터) */
 function getStatus({ startDate, endDate }: GrantedPermission) {
   const days = daysUntil(endDate)
-  if (days < 0) return { label: '만료', class: 'bg-foreground/10 text-muted-foreground' }
+  if (days < 0) return { order: 0, label: '만료', class: 'bg-foreground/10 text-muted-foreground' }
   if (daysUntil(startDate) > 0)
-    return { label: '사용 예정', class: 'bg-foreground/10 text-foreground' }
+    return { order: 3, label: '사용 예정', class: 'bg-foreground/10 text-foreground' }
   if (days <= EXPIRING_DAYS) {
     return {
+      order: 1,
       label: days ? `${days}일 남음` : '오늘 만료',
       class: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
     }
   }
   return {
+    order: 2,
     label: '사용 중',
     class: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   }
 }
 
 const rows = permissions.map((permission) => ({ ...permission, status: getStatus(permission) }))
+
+/** 상태 정렬 방향. 정렬하기 전에는 받은 순서 그대로 표시 */
+const sortDirection = ref<'ascending' | 'descending'>()
+const sortedRows = computed(() => {
+  if (!sortDirection.value) return rows
+  const sign = sortDirection.value === 'ascending' ? 1 : -1
+  // 상태가 같으면 종료일 순
+  return [...rows].sort(
+    (a, b) =>
+      sign * (a.status.order - b.status.order || daysUntil(a.endDate) - daysUntil(b.endDate)),
+  )
+})
+const sortIcon = computed(() => {
+  if (!sortDirection.value) return ArrowUpDown
+  return sortDirection.value === 'ascending' ? ArrowUp : ArrowDown
+})
+function toggleSort() {
+  sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending'
+}
 
 /** 체크한 권한의 id */
 const checked = ref<string[]>([])
@@ -123,12 +146,26 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
             </TableHead>
             <TableHead>대상 데이터</TableHead>
             <TableHead class="w-56 max-md:hidden">사용 기간</TableHead>
-            <TableHead class="w-28 pr-6 text-right">상태</TableHead>
+            <TableHead class="w-28 p-0" :aria-sort="sortDirection ?? 'none'">
+              <button
+                type="button"
+                class="focus-visible:ring-ring/50 flex h-10 w-full cursor-pointer items-center justify-end gap-1 pr-6 outline-none focus-visible:ring-3 focus-visible:ring-inset"
+                @click="toggleSort"
+              >
+                상태
+                <component
+                  :is="sortIcon"
+                  aria-hidden="true"
+                  class="size-3.5"
+                  :class="{ 'text-muted-foreground': !sortDirection }"
+                />
+              </button>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             :data-state="checked.includes(row.id) ? 'selected' : undefined"
           >

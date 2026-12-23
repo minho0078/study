@@ -108,3 +108,36 @@ test('주소로 받은 데이터 중 없는 데이터는 제외한다', async ({
   await page.goto('/data/permission-request?target=zone2&target=unknown')
   await expect(page.getByRole('combobox', { name: '대상 데이터' })).toContainText('1개 선택됨')
 })
+
+test('상태로 정렬할 수 있고, 정렬해도 선택이 유지된다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
+  await page.goto('/data/granted-permissions')
+  const rows = page.locator('tbody tr')
+  const header = page.getByRole('columnheader', { name: '상태' })
+  const sort = header.getByRole('button', { name: '상태' })
+  await expect(header).toHaveAttribute('aria-sort', 'none')
+  await page.getByRole('checkbox', { name: /daily_sales 선택$/ }).check()
+
+  await sort.click()
+  await expect(header).toHaveAttribute('aria-sort', 'ascending')
+  await expect(rows).toContainText(['만료', '18일 남음', '사용 중'])
+  await expect(rows.first().getByRole('checkbox')).toBeChecked()
+
+  await sort.click()
+  await expect(header).toHaveAttribute('aria-sort', 'descending')
+  await expect(rows).toContainText(['사용 중', '18일 남음', '만료'])
+  await expect(rows.last().getByRole('checkbox')).toBeChecked()
+  await expect(page.getByText('1개 선택됨')).toBeVisible()
+})
+
+test('사용 예정인 권한은 마지막에, 종료일 순으로 정렬된다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 1, 15))
+  await page.goto('/data/granted-permissions')
+  await page.getByRole('columnheader', { name: '상태' }).getByRole('button').click()
+  // 사용 예정 2건은 종료일이 빠른 순
+  await expect(page.locator('tbody tr')).toContainText([
+    /만료/,
+    /crm.*사용 예정/,
+    /orders.*사용 예정/,
+  ])
+})
