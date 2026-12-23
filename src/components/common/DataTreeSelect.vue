@@ -175,9 +175,11 @@ function removeFromList(id: string) {
           class="text-muted-foreground min-w-6 overflow-hidden text-ellipsis whitespace-pre"
           >{{ parentPath(path) }}</span
         >
-        <span class="max-w-[calc(100%-1.5rem)] shrink-0 truncate font-medium">{{
-          path.at(-1)!.name
-        }}</span>
+        <span
+          class="shrink-0 truncate font-medium"
+          :class="path.length > 1 ? 'max-w-[calc(100%-1.5rem)]' : 'max-w-full'"
+          >{{ path.at(-1)!.name }}</span
+        >
       </span>
       <span class="text-muted-foreground ml-auto shrink-0">{{ path.at(-1)!.type }}</span>
       <Button

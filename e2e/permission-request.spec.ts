@@ -124,3 +124,16 @@ test('이름으로 찾아 키보드만으로 대상 데이터를 고를 수 있�
   await page.keyboard.press('Enter')
   await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
 })
+
+test('좁은 화면에서도 선택한 데이터의 이름은 잘리지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 })
+  await page.goto('/data/permission-request')
+  await selectOrders(page)
+  for (const name of ['daily_sales', 'platform2', 'zone2']) await treeItem(page, name).click()
+  await done(page)
+
+  for (const name of ['orders', 'daily_sales', 'platform2', 'zone2']) {
+    const label = selected(page).getByText(name, { exact: true })
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true)
+  }
+})
