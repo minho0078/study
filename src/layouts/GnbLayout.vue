@@ -20,7 +20,7 @@ const menus: NavItem[] = [
         title: '에스테이트 탐색',
         to: { name: 'search' },
         icon: ListTree,
-        description: 'Zone부터 컬럼까지 트리로 보기',
+        description: '전체 데이터 자산을 한눈에 둘러보기',
       },
     ],
   },
