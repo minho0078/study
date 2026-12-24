@@ -11,11 +11,26 @@ test('메인에서 검색하면 검색어와 함께 검색 화면으로 이동�
   await expect(page.getByRole('searchbox', { name: '검색어' })).toHaveValue('데이터 & 레이크')
 })
 
-test('빈 검색어로는 이동하지 않는다', async ({ page }) => {
+test('메인에서 검색어 없이 검색하면 전체 데이터가 보이는 검색 화면으로 이동한다', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '검색', exact: true }).click()
+  await expect(page).toHaveURL('/search')
+  await expect(page.locator('h1')).toHaveText('전체 데이터')
+  await expect(page.getByText('결과 91건')).toBeVisible()
+
+  // 공백만 입력해도 같음
   await page.goto('/')
   await page.getByRole('searchbox', { name: '검색어' }).fill('   ')
   await page.getByRole('searchbox', { name: '검색어' }).press('Enter')
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/search')
+})
+
+test('GNB에서는 빈 검색어로 이동하지 않는다', async ({ page }) => {
+  await page.goto('/mypage')
+  await page.getByRole('button', { name: '검색', exact: true }).click()
+  await expect(page).toHaveURL('/mypage')
 })
 
 test('GNB 탐색 메뉴로 검색 화면에 가고 로고로 메인에 돌아온다', async ({ page }) => {

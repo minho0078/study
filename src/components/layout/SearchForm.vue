@@ -46,8 +46,9 @@ watch(
 
 function submit() {
   const q = input.value.trim()
-  if (!q) return
-  router.push({ name: 'search', query: { q } })
+  // 메인에서는 검색어가 없으면 전체 데이터를 보여 주고, GNB에서는 이동하지 않음
+  if (!q && props.compact) return
+  router.push({ name: 'search', query: q ? { q } : {} })
 }
 </script>
 
