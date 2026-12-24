@@ -1,11 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
-
-const API = '**/api/permission-requests'
+import { mockPermissionRequest, waitForPermissionRequest } from './permissionRequestApi'
 
 const target = (page: Page) => page.getByRole('combobox', { name: '대상 데이터' })
 const treeItem = (page: Page, name: string) =>
   page.getByRole('tree', { name: '데이터 목록' }).getByRole('treeitem', { name, exact: true })
-const ORDERS_PATH = 'zone1 / platform1 / commerce / sales / orders'
+const ORDERS_PATH = '데이터베이스 / mssql / portal-mssql / commerce / sales / orders'
 
 const selected = (page: Page) =>
   page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
@@ -18,8 +17,8 @@ const toggleCheck = (page: Page, name: string) =>
 /** 줄을 눌러 트리를 펼쳐 orders 테이블을 체크 (목록은 열린 채로 둠) */
 async function selectOrders(page: Page) {
   await target(page).click()
-  // 최상위(zone1)는 처음부터 펼쳐져 있음
-  for (const name of ['platform1', 'commerce', 'sales']) {
+  // 최상위(데이터베이스)는 처음부터 펼쳐져 있음
+  for (const name of ['mssql', 'portal-mssql', 'commerce', 'sales']) {
     await treeItem(page, name).first().click()
   }
   await toggleCheck(page, 'orders')
@@ -30,10 +29,7 @@ test.beforeEach(({ page }) => page.clock.setFixedTime(new Date(2028, 0, 3, 9)))
 
 test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', async ({ page }) => {
   let requests = 0
-  await page.route(API, (route) => {
-    requests++
-    return route.fulfill({ status: 201 })
-  })
+  await mockPermissionRequest(page, 201, () => requests++)
   await page.goto('/data/permission-request')
   await page.getByRole('button', { name: '신청', exact: true }).click()
   await expect(page.getByText('대상 데이터를 선택해 주세요.')).toBeVisible()
@@ -49,19 +45,19 @@ test('빈 폼과 잘못된 기간은 신청되지 않고 오류가 보인다', a
 })
 
 test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) => {
-  await page.route(API, (route) => route.fulfill({ status: 201 }))
+  await mockPermissionRequest(page, 201)
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  await toggleCheck(page, 'zone2')
+  await toggleCheck(page, 'trino')
   await done(page)
   await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
 
-  const request = page.waitForRequest(API)
+  const request = waitForPermissionRequest(page)
   await page.getByRole('button', { name: '신청', exact: true }).click()
   expect((await request).postDataJSON()).toEqual({
-    targets: ['zone1.platform1.commerce.sales.orders', 'zone2'],
+    targets: ['portal-mssql.commerce.sales.orders', 'database.trino'],
     startDate: '2099-01-01',
     endDate: '2099-01-31',
     reason: '매출 분석',
@@ -72,7 +68,7 @@ test('권한 신청 내용을 전송하고 폼을 비운다', async ({ page }) =
 })
 
 test('신청에 실패하면 오류가 보이고 입력이 유지된다', async ({ page }) => {
-  await page.route(API, (route) => route.fulfill({ status: 500 }))
+  await mockPermissionRequest(page, 500)
   await page.goto('/data/permission-request')
   await selectOrders(page)
   await done(page)
@@ -88,12 +84,12 @@ test('여러 데이터를 추가하고, 트리나 목록에서 뺄 수 있다', 
   await page.goto('/data/permission-request')
   await selectOrders(page)
   await toggleCheck(page, 'daily_sales')
-  await toggleCheck(page, 'zone2')
+  await toggleCheck(page, 'trino')
   await expect(target(page)).toContainText('3개 선택됨')
 
   // 다시 누르면 빠짐
-  await toggleCheck(page, 'zone2')
-  await expect(treeItem(page, 'zone2')).toHaveAttribute('aria-selected', 'false')
+  await toggleCheck(page, 'trino')
+  await expect(treeItem(page, 'trino')).toHaveAttribute('aria-selected', 'false')
   await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
   await done(page)
   await expect(selected(page)).toHaveCount(2)
@@ -116,7 +112,7 @@ test('이름으로 찾아 키보드만으로 대상 데이터를 고를 수 있�
   await expect(page.getByText('찾는 데이터가 없습니다.')).toBeVisible()
   await filter.fill('ORDERS')
   await expect(treeItem(page, 'orders')).toBeVisible()
-  await expect(treeItem(page, 'zone2')).toHaveCount(0)
+  await expect(treeItem(page, 'trino')).toHaveCount(0)
 
   for (const key of ['ArrowDown', 'End', 'Enter']) await page.keyboard.press(key)
   await expect(treeItem(page, 'orders')).toHaveAttribute('aria-selected', 'true')
@@ -136,7 +132,8 @@ test('좁은 화면에서도 선택한 데이터의 이름은 잘리지 않는�
   await page.setViewportSize({ width: 390, height: 850 })
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  await treeItem(page, 'platform1').last().click()
+  await treeItem(page, 'trino').click()
+  await treeItem(page, 'portal-trino').click()
   for (const name of ['daily_sales', 'crm']) await toggleCheck(page, name)
   await done(page)
 
@@ -149,25 +146,28 @@ test('좁은 화면에서도 선택한 데이터의 이름은 잘리지 않는�
 test('트리의 줄을 누르면 펼치고 접기만 하고, 체크박스를 눌러야 체크된다', async ({ page }) => {
   await page.goto('/data/permission-request')
   await target(page).click()
-  const zone1 = treeItem(page, 'zone1')
-  await expect(zone1).toHaveAttribute('aria-expanded', 'true')
+  const root = treeItem(page, '데이터베이스')
+  await expect(root).toHaveAttribute('aria-expanded', 'true')
 
-  await zone1.click()
-  await expect(zone1).toHaveAttribute('aria-expanded', 'false')
-  await zone1.click()
-  await expect(zone1).toHaveAttribute('aria-expanded', 'true')
+  await root.click()
+  await expect(root).toHaveAttribute('aria-expanded', 'false')
+  await root.click()
+  await expect(root).toHaveAttribute('aria-expanded', 'true')
   // 하위 항목이 없는 줄도 체크되지 않음
-  await treeItem(page, 'platform1').last().click()
+  await treeItem(page, 'trino').click()
+  await treeItem(page, 'portal-trino').click()
   await treeItem(page, 'crm').click()
   await expect(target(page)).toContainText('데이터를 선택하세요')
 
   // 체크박스는 체크만 하고 펼침 상태는 그대로 둠
-  await toggleCheck(page, 'zone1')
-  await expect(zone1).toHaveAttribute('aria-selected', 'true')
-  await expect(zone1).toHaveAttribute('aria-expanded', 'true')
-  await zone1.click()
-  await expect(zone1).toHaveAttribute('aria-selected', 'true')
-  await toggleCheck(page, 'zone2')
+  const mssql = treeItem(page, 'mssql')
+  await toggleCheck(page, 'mssql')
+  await expect(mssql).toHaveAttribute('aria-selected', 'true')
+  await expect(mssql).toHaveAttribute('aria-expanded', 'false')
+  await mssql.click()
+  await expect(mssql).toHaveAttribute('aria-expanded', 'true')
+  await expect(mssql).toHaveAttribute('aria-selected', 'true')
+  await toggleCheck(page, 'trino')
   await expect(target(page)).toContainText('2개 선택됨')
 })
 
@@ -175,19 +175,21 @@ test('이미 갖고 있거나 신청 중인 데이터는 상태가 보이고 고
   await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
   await page.goto('/data/permission-request')
   await target(page).click()
-  for (const name of ['platform1', 'commerce', 'sales']) await treeItem(page, name).first().click()
+  for (const name of ['mssql', 'portal-mssql', 'commerce', 'sales'])
+    await treeItem(page, name).first().click()
   // 고를 수 없는 줄도 눌러서 펼칠 수 있음
   await treeItem(page, 'orders 사용 중').click()
 
   // 갖고 있는 데이터와 그 하위, 신청 중인 데이터
-  for (const name of ['orders 사용 중', 'order_id 사용 중', 'platform2 검토 중']) {
+  for (const name of ['orders 사용 중', 'order_id 사용 중', 'inventory 검토 중']) {
     await toggleCheck(page, name)
     await expect(treeItem(page, name)).toHaveAttribute('aria-selected', 'false')
   }
   await treeItem(page, 'orders 사용 중').press('Enter')
   await expect(target(page)).toContainText('데이터를 선택하세요')
 
-  await treeItem(page, 'platform1').last().click()
+  await treeItem(page, 'trino').click()
+  await treeItem(page, 'portal-trino').click()
   await expect(treeItem(page, 'crm 18일 남음')).toBeVisible()
 
   // 상위 데이터와 만료된 권한은 고를 수 있음
@@ -199,7 +201,7 @@ test('이미 갖고 있거나 신청 중인 데이터는 상태가 보이고 고
 
 test('기간 연장으로 채운 데이터는 갖고 있어도 빼고 다시 고를 수 있다', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
-  await page.goto('/data/permission-request?target=zone1.platform1.commerce.sales.orders')
+  await page.goto('/data/permission-request?target=portal-mssql.commerce.sales.orders')
   await expect(selected(page)).toHaveCount(1)
   await target(page).click()
   const orders = treeItem(page, 'orders 사용 중')
@@ -210,10 +212,10 @@ test('기간 연장으로 채운 데이터는 갖고 있어도 빼고 다시 고
 })
 
 test('상위 데이터를 고르면 하위 데이터는 자동으로 포함된다', async ({ page }) => {
-  await page.route(API, (route) => route.fulfill({ status: 201 }))
+  await mockPermissionRequest(page, 201)
   await page.goto('/data/permission-request')
   await selectOrders(page)
-  await toggleCheck(page, 'zone2')
+  await toggleCheck(page, 'trino')
   await expect(target(page)).toContainText('2개 선택됨')
 
   // 먼저 고른 orders는 sales 하나로 합쳐지고, 하위 항목은 따로 고를 수 없음
@@ -238,18 +240,20 @@ test('상위 데이터를 고르면 하위 데이터는 자동으로 포함된�
   await page.getByLabel('사용 시작일').fill('2099-01-01')
   await page.getByLabel('사용 종료일').fill('2099-01-31')
   await page.getByLabel('신청 사유').fill('매출 분석')
-  const request = page.waitForRequest(API)
+  const request = waitForPermissionRequest(page)
   await page.getByRole('button', { name: '신청', exact: true }).click()
   expect((await request).postDataJSON()).toMatchObject({
-    targets: ['zone2', 'zone1.platform1.commerce.sales'],
+    targets: ['database.trino', 'portal-mssql.commerce.sales'],
   })
 })
 
 test('주소로 받은 데이터도 상위 데이터 하나로 합친다', async ({ page }) => {
-  const sales = 'zone1.platform1.commerce.sales'
+  const sales = 'portal-mssql.commerce.sales'
   await page.goto(`/data/permission-request?target=${sales}.orders&target=${sales}`)
   await expect(selected(page)).toHaveCount(1)
-  await expect(selected(page)).toContainText('zone1 / platform1 / commerce / sales')
+  await expect(selected(page)).toContainText(
+    '데이터베이스 / mssql / portal-mssql / commerce / sales',
+  )
 })
 
 test('종료일은 시작일 7일 뒤부터 365일 뒤까지 고를 수 있다', async ({ page }) => {

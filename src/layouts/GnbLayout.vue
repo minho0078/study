@@ -3,7 +3,7 @@
 import { ClipboardList, KeyRound, ListTree, ShieldCheck } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { AppGnb, type NavItem } from '@/components/common'
+import { AppGnb, type NavItem } from '@/components/layout'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useAuthStore } from '@/stores/auth'
 
@@ -12,7 +12,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const user = useCurrentUser()
 
-// 검색 화면의 검색어(?q=)를 상단 검색창에도 표시
+// 검색 화면의 검색어(?q=)를 검색창에도 표시
 const keyword = computed(() => {
   const { q } = route.query
   return route.name === 'search' && typeof q === 'string' ? q.trim() : ''
@@ -24,7 +24,7 @@ const menus: NavItem[] = [
     description: '필요한 데이터를 찾아보세요',
     items: [
       {
-        title: '에스테이트 탐색',
+        title: '오픈메타데이터',
         to: { name: 'search' },
         icon: ListTree,
         description: '전체 데이터 자산을 한눈에 둘러보기',
@@ -65,10 +65,12 @@ const menus: NavItem[] = [
       :home-to="{ name: 'main' }"
       :items="menus"
       :user="user"
+      :user-status="auth.userStatus"
       :show-search="route.name !== 'main'"
       :keyword="keyword"
-      @search="(q) => router.push({ name: 'search', query: { q } })"
+      @login="router.push({ name: 'login', query: { redirect: route.fullPath } })"
       @logout="auth.logout()"
+      @retry-user="auth.fetchMe()"
     />
     <!-- 자체 사이드바가 있는 화면은 SidebarInset이 main 영역을 만듦 -->
     <RouterView v-if="route.meta.sidebar" />

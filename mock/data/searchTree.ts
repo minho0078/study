@@ -1,0 +1,226 @@
+import type { SearchNode } from '../../src/api/search.ts'
+import { erpService, lakeService } from './searchServices.ts'
+
+// 에스테이트 탐색 트리: Category > ServiceType(DBMS 종류) > Service(등록한 DB 연결) > Database > Schema > Table > Column (7뎁스)
+// id는 OpenMetadata의 전체 경로(FQN)처럼 서비스부터 시작 (예: portal-mssql.commerce.sales.orders)
+export const searchTree: SearchNode[] = [
+  {
+    id: 'database',
+    name: '데이터베이스',
+    type: 'Category',
+    children: [
+      {
+        id: 'database.mssql',
+        name: 'mssql',
+        type: 'ServiceType',
+        children: [
+          {
+            id: 'portal-mssql',
+            name: 'portal-mssql',
+            type: 'Service',
+            description: '서비스 운영 데이터',
+            children: [
+              {
+                id: 'portal-mssql.commerce',
+                name: 'commerce',
+                type: 'Database',
+                children: [
+                  {
+                    id: 'portal-mssql.commerce.sales',
+                    name: 'sales',
+                    type: 'Schema',
+                    product: '주문 분석',
+                    domain: '도메인1',
+                    owner: '주문팀',
+                    children: [
+                      {
+                        id: 'portal-mssql.commerce.sales.orders',
+                        name: 'orders',
+                        type: 'Table',
+                        tags: ['핵심 지표'],
+                        tier: 'Tier1',
+                        certification: 'Gold',
+                        usagePercentile: 95,
+                        description: '주문 내역',
+                        children: [
+                          {
+                            id: 'portal-mssql.commerce.sales.orders.order_id',
+                            name: 'order_id',
+                            type: 'Column',
+                            tags: ['식별자'],
+                            usagePercentile: 92,
+                            description: '주문 번호',
+                          },
+                          {
+                            id: 'portal-mssql.commerce.sales.orders.status',
+                            name: 'status',
+                            type: 'Column',
+                            usagePercentile: 81,
+                            description: '주문 상태',
+                          },
+                        ],
+                      },
+                      {
+                        id: 'portal-mssql.commerce.sales.daily_sales',
+                        name: 'daily_sales',
+                        type: 'Table',
+                        tier: 'Tier2',
+                        certification: 'Silver',
+                        owner: '매출분석팀',
+                        usagePercentile: 74,
+                        description: '일별 매출 집계',
+                        children: [
+                          {
+                            id: 'portal-mssql.commerce.sales.daily_sales.sale_date',
+                            name: 'sale_date',
+                            type: 'Column',
+                            usagePercentile: 68,
+                            description: '매출 일자',
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+              { id: 'portal-mssql.inventory', name: 'inventory', type: 'Database' },
+            ],
+          },
+          erpService,
+        ],
+      },
+      {
+        id: 'database.trino',
+        name: 'trino',
+        type: 'ServiceType',
+        children: [
+          {
+            id: 'portal-trino',
+            name: 'portal-trino',
+            type: 'Service',
+            description: '분석용 데이터',
+            children: [
+              { id: 'portal-trino.crm', name: 'crm', type: 'Database' },
+              {
+                id: 'portal-trino.marketing',
+                name: 'marketing',
+                type: 'Database',
+                children: [
+                  {
+                    id: 'portal-trino.marketing.campaign',
+                    name: 'campaign',
+                    type: 'Schema',
+                    children: [
+                      {
+                        id: 'portal-trino.marketing.campaign.campaigns',
+                        name: 'campaigns',
+                        type: 'Table',
+                        product: '캠페인 성과',
+                        tier: 'Tier2',
+                        certification: 'Silver',
+                        domain: '도메인2',
+                        owner: '마케팅팀',
+                        usagePercentile: 88,
+                        description: '캠페인 목록',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.coupons',
+                        name: 'coupons',
+                        type: 'Table',
+                        product: '캠페인 성과',
+                        certification: 'Bronze',
+                        domain: '도메인2',
+                        owner: '마케팅팀',
+                        usagePercentile: 63,
+                        description: '쿠폰 발급 내역',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.events',
+                        name: 'events',
+                        type: 'Table',
+                        product: '캠페인 성과',
+                        domain: '도메인2',
+                        usagePercentile: 57,
+                        description: '이벤트 참여 내역',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.segments',
+                        name: 'segments',
+                        type: 'Table',
+                        tags: ['개인정보'],
+                        owner: '고객분석팀',
+                        usagePercentile: 49,
+                        description: '고객 분류',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.banners',
+                        name: 'banners',
+                        type: 'Table',
+                        usagePercentile: 22,
+                        description: '배너 노출 설정',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.clicks',
+                        name: 'clicks',
+                        type: 'Table',
+                        tier: 'Tier3',
+                        usagePercentile: 71,
+                        description: '광고 클릭 기록',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.impressions',
+                        name: 'impressions',
+                        type: 'Table',
+                        tier: 'Tier3',
+                        usagePercentile: 66,
+                        description: '광고 노출 기록',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.signups',
+                        name: 'signups',
+                        type: 'Table',
+                        usagePercentile: 38,
+                        description: '가입 경로',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.referrals',
+                        name: 'referrals',
+                        type: 'Table',
+                        usagePercentile: 15,
+                        description: '추천 가입 내역',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.surveys',
+                        name: 'surveys',
+                        type: 'Table',
+                        usagePercentile: 9,
+                        description: '설문 응답',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.push_messages',
+                        name: 'push_messages',
+                        type: 'Table',
+                        tags: ['개인정보'],
+                        usagePercentile: 31,
+                        description: '푸시 발송 기록',
+                      },
+                      {
+                        id: 'portal-trino.marketing.campaign.email_logs',
+                        name: 'email_logs',
+                        type: 'Table',
+                        tags: ['개인정보'],
+                        usagePercentile: 0,
+                        description: '이메일 발송 기록',
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          lakeService,
+        ],
+      },
+    ],
+  },
+]

@@ -6,12 +6,13 @@ import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { grantedPermissionApi } from '@/api/grantedPermissions'
 import { permissionRequestApi } from '@/api/permissionRequests'
-import { findNodePath, removeNestedIds, searchApi } from '@/api/search'
-import { DataTreeSelect, type TreeItemStatus } from '@/components/common'
+import { searchApi } from '@/api/search'
+import { DataTreeSelect, ErrorMessage, type TreeItemStatus } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { getTreeStatus } from '@/lib/permissionStatus'
+import { findNodePath, removeNestedIds } from '@/lib/searchNodes'
 
 /** 오늘 날짜 (사용자 PC 시간 기준 YYYY-MM-DD) */
 function today() {
@@ -205,12 +206,14 @@ function submit() {
       <p class="text-muted-foreground text-sm">
         {{ description }}
       </p>
-      <p v-if="reapplyId && previousError" role="alert" class="text-destructive text-sm">
-        이전 신청 내용을 불러오지 못했습니다. {{ previousError.message }}
-      </p>
+      <ErrorMessage
+        v-if="reapplyId && previousError"
+        title="이전 신청 내용을 불러오지 못했습니다."
+        :error="previousError"
+      />
     </div>
 
-    <form novalidate class="divide-y rounded-xl border" @submit.prevent="submit">
+    <form novalidate class="bg-background divide-y rounded-xl border" @submit.prevent="submit">
       <section class="grid gap-x-10 gap-y-5 p-6 md:grid-cols-[16rem_1fr]">
         <div class="space-y-1">
           <h2 class="font-semibold">데이터</h2>
@@ -232,9 +235,11 @@ function submit() {
               :aria-invalid="!!errors.targets"
               @retry="refetchTree()"
             />
-            <p v-if="accessError" role="alert" class="text-destructive text-sm">
-              이미 갖고 있거나 신청한 데이터를 확인하지 못했습니다. {{ accessError.message }}
-            </p>
+            <ErrorMessage
+              v-if="accessError"
+              title="이미 갖고 있거나 신청한 데이터를 확인하지 못했습니다."
+              :error="accessError"
+            />
             <FieldError :errors="errors.targets" />
           </Field>
         </FieldGroup>
@@ -293,16 +298,14 @@ function submit() {
               rows="5"
               placeholder="데이터를 사용하는 목적을 입력하세요"
               :aria-invalid="!!errors.reason"
-              class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 w-full rounded-md border bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
+              class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 w-full rounded-md border bg-background px-2.5 py-2 text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
             />
             <FieldError :errors="errors.reason" />
           </Field>
         </FieldGroup>
       </section>
       <div class="bg-muted/50 flex flex-wrap items-center justify-end gap-4 rounded-b-xl px-6 py-4">
-        <p v-if="error" role="alert" class="text-destructive text-sm">
-          신청하지 못했습니다. {{ error.message }}
-        </p>
+        <ErrorMessage v-if="error" title="신청하지 못했습니다." :error="error" />
 
         <Button type="submit" :disabled="isPending">
           {{ isPending ? '신청 중…' : '신청' }}

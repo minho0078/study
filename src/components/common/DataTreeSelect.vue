@@ -2,9 +2,11 @@
 import { ChevronDown, Search, X } from '@lucide/vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { findNodePath, removeNestedIds, type SearchNode } from '@/api/search'
+import type { SearchNode } from '@/api/search'
 import { Button } from '@/components/ui/button'
+import { filterTree, findNodePath, removeNestedIds } from '@/lib/searchNodes'
 import DataTree from './DataTree.vue'
+import ErrorMessage from './ErrorMessage.vue'
 import type { TreeItemStatus } from './types'
 
 defineOptions({ inheritAttrs: false })
@@ -40,23 +42,8 @@ const parentPath = (path: SearchNode[]) =>
     .map((node) => `${node.name} / `)
     .join('')
 
-/** 이름이나 설명에 검색어가 있는 항목과 그 상위 항목만 남기고, 펼쳐야 할 상위 항목을 함께 돌려줌 */
-function filterTree(nodes: SearchNode[], text: string) {
-  const expanded: string[] = []
-  const visit = (list: SearchNode[]): SearchNode[] =>
-    list.flatMap((node) => {
-      const children = visit(node.children ?? [])
-      if (children.length) expanded.push(node.id)
-      const matched = `${node.name}\n${node.description ?? ''}`.toLowerCase().includes(text)
-      // 찾은 항목은 하위 항목도 계속 펼쳐 볼 수 있게 모두 남김
-      if (matched) return [node]
-      return children.length ? [{ ...node, children }] : []
-    })
-  return { items: visit(nodes), expanded }
-}
-
 const filtered = computed(() => {
-  const text = filter.value.trim().toLowerCase()
+  const text = filter.value.trim()
   return text ? filterTree(props.items, text) : { items: props.items, expanded: undefined }
 })
 
@@ -100,7 +87,7 @@ function removeFromList(id: string) {
         type="button"
         role="combobox"
         v-bind="$attrs"
-        class="border-input text-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 flex h-9 w-full min-w-0 items-center gap-2 rounded-md border bg-transparent px-2.5 text-left text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
+        class="border-input text-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 flex h-9 w-full min-w-0 items-center gap-2 rounded-md border bg-background px-2.5 text-left text-base shadow-xs outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
       >
         <span v-if="model.length">{{ model.length }}개 선택됨</span>
         <span v-else class="text-muted-foreground min-w-0 truncate">{{ placeholder }}</span>
@@ -141,8 +128,8 @@ function removeFromList(id: string) {
             @select="toggle"
           />
           <p v-else-if="isLoading" class="text-muted-foreground p-2 text-sm">불러오는 중…</p>
-          <div v-else-if="error" role="alert" class="space-y-2 p-2 text-sm">
-            <p class="text-destructive">데이터를 불러오지 못했습니다. {{ error.message }}</p>
+          <div v-else-if="error" class="space-y-2 p-2">
+            <ErrorMessage title="데이터를 불러오지 못했습니다." :error="error" />
             <Button type="button" variant="outline" size="sm" @click="emit('retry')">
               다시 시도
             </Button>

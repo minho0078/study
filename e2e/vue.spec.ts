@@ -7,16 +7,6 @@ test('루트 주소에서 메인 화면이 보인다', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('무엇을 찾고 계신가요?')
 })
 
-test('대시보드 주소에서 대시보드가 보인다', async ({ page }) => {
-  await page.goto('/dashboard')
-  await expect(page.locator('h1')).toHaveText('대시보드')
-})
-
-test('사이드바에 대시보드 메뉴가 보인다', async ({ page }) => {
-  await page.goto('/dashboard')
-  await expect(page.getByRole('link', { name: '대시보드' })).toBeVisible()
-})
-
 test('로그인 페이지가 열린다', async ({ page }) => {
   await page.goto('/login')
   await expect(page.getByText('관리자 페이지')).toBeVisible()

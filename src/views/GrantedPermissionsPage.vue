@@ -3,7 +3,12 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { grantedPermissionApi } from '@/api/grantedPermissions'
-import { ListPagination, SortableTableHead, type SortDirection } from '@/components/common'
+import {
+  ErrorMessage,
+  ListPagination,
+  SortableTableHead,
+  type SortDirection,
+} from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -71,10 +76,10 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
   <section class="mx-auto w-full max-w-5xl space-y-6">
     <div class="space-y-1">
       <h1 class="text-2xl font-semibold">내 권한 목록</h1>
-      <p class="text-muted-foreground text-sm">API 연결 전이라 샘플 데이터를 표시하고 있습니다.</p>
+      <p class="text-muted-foreground text-sm">사용할 수 있는 데이터와 기간을 확인합니다.</p>
     </div>
 
-    <div class="overflow-hidden rounded-xl border">
+    <div class="bg-background overflow-hidden rounded-xl border">
       <Table class="table-fixed">
         <TableHeader>
           <TableRow class="bg-muted/50 hover:bg-muted/50">
@@ -145,8 +150,8 @@ const extendRoute = computed<RouteLocationRaw>(() => ({
           </TableRow>
           <TableEmpty v-if="isPending" :colspan="4">불러오는 중…</TableEmpty>
           <TableEmpty v-else-if="error" :colspan="4">
-            <div role="alert" class="flex flex-wrap items-center justify-center gap-3">
-              <p class="text-destructive">권한 목록을 불러오지 못했습니다. {{ error.message }}</p>
+            <div class="flex flex-col items-center gap-3 text-center">
+              <ErrorMessage title="권한 목록을 불러오지 못했습니다." :error="error" />
               <Button type="button" variant="outline" size="sm" @click="refetch()"
                 >다시 시도</Button
               >

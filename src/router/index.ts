@@ -1,6 +1,22 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 // import { setupGuards } from './guards'
-import { sidebarDemoRoutes } from './sidebarDemoRoutes'
+
+// 개발 서버에서만 여는 화면. 운영 빌드에는 주소와 코드가 모두 빠짐
+const sampleRoutes: RouteRecordRaw[] = import.meta.env.DEV
+  ? [
+      {
+        path: '/pub',
+        name: 'pub',
+        component: () => import('@/views/sample/PubPage.vue'),
+      },
+      {
+        path: '/test',
+        name: 'test',
+        component: () => import('@/views/sample/TestPage.vue'),
+        meta: { public: true },
+      },
+    ]
+  : []
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -8,32 +24,14 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginPage.vue'),
+      component: () => import('@/views/auth/LoginPage.vue'),
       meta: { public: true },
     },
     {
       path: '/403',
       name: 'forbidden',
-      component: () => import('@/views/ForbiddenPage.vue'),
+      component: () => import('@/views/error/ForbiddenPage.vue'),
       meta: { public: true },
-    },
-    {
-      path: '/dashboard',
-      component: () => import('@/layouts/AdminLayout.vue'),
-      children: [
-        {
-          path: '',
-          name: 'dashboard',
-          component: () => import('@/views/DashboardPage.vue'),
-          meta: { title: '대시보드' },
-        },
-        {
-          path: '/members',
-          name: 'members',
-          component: () => import('@/views/MembersPage.vue'),
-          meta: { title: '회원 관리', roles: ['ADMIN', 'MANAGER'] },
-        },
-      ],
     },
     {
       // 상단 GNB 레이아웃을 쓰는 화면 (GNB 메뉴는 GnbLayout.vue에서 정의)
@@ -69,7 +67,7 @@ const router = createRouter({
           component: () => import('@/views/GrantedPermissionsPage.vue'),
         },
         {
-          // GNB·사이드바의 프로필 메뉴에서 이동
+          // GNB의 프로필 메뉴에서 이동
           path: 'mypage',
           name: 'mypage',
           component: () => import('@/views/MyPage.vue'),
@@ -79,28 +77,10 @@ const router = createRouter({
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
-      component: () => import('@/views/NotFoundPage.vue'),
+      component: () => import('@/views/error/NotFoundPage.vue'),
       meta: { public: true },
     },
-    {
-      path: '/pub',
-      name: 'pub',
-      component: () => import('@/views/PubPage.vue'),
-    },
-    {
-      path: '/test',
-      name: 'test',
-      component: () => import('@/views/TestPage.vue'),
-      meta: { public: true },
-    },
-    {
-      path: '/sidebar',
-      name: 'sidebar',
-      component: () => import('@/views/SidebarPage.vue'),
-      meta: { public: true },
-      redirect: { name: 'sidebar-zone1-platform1-1' },
-      children: sidebarDemoRoutes,
-    },
+    ...sampleRoutes,
   ],
 })
 

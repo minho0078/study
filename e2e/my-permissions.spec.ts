@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { mockPermissionRequest, waitForPermissionRequest } from './permissionRequestApi'
 
 test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', async ({ page }) => {
   await page.goto('/data/my-permissions')
-  const first = page.getByRole('button', { name: 'platform2 외 2개' })
+  const first = page.getByRole('button', { name: 'inventory 외 2개' })
   const targets = page.getByRole('list', { name: '대상 데이터' })
   await expect(first).toHaveAttribute('aria-expanded', 'false')
   await expect(targets).toHaveCount(0)
@@ -12,7 +13,9 @@ test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', asy
   await page.keyboard.press('Enter')
   await expect(first).toHaveAttribute('aria-expanded', 'true')
   await expect(targets.getByRole('listitem')).toHaveCount(3)
-  await expect(targets).toContainText('zone2 / platform1 / marketing / campaign / surveys')
+  await expect(targets).toContainText(
+    '데이터베이스 / trino / portal-trino / marketing / campaign / surveys',
+  )
   await expect(page.getByText('연말 고객 반응 분석')).toBeVisible()
 
   // 줄의 다른 곳을 눌러도 접힘
@@ -39,15 +42,15 @@ test('좁은 화면에서는 숨긴 항목을 펼친 영역에서 볼 수 있다
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/data/my-permissions')
   const period = page.getByText('2026-12-23 ~ 2027-01-31').filter({ visible: true })
-  await expect(page.getByRole('button', { name: 'platform2 외 2개' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'inventory 외 2개' })).toBeVisible()
   await expect(period).toHaveCount(0)
-  await page.getByRole('button', { name: 'platform2 외 2개' }).click()
+  await page.getByRole('button', { name: 'inventory 외 2개' }).click()
   await expect(period).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
 
 test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', async ({ page }) => {
-  await page.route('**/api/permission-requests', (route) => route.fulfill({ status: 201 }))
+  await mockPermissionRequest(page, 201)
   // 이전 시작일은 지났고 종료일은 남은 날짜
   await page.clock.setFixedTime(new Date(2026, 11, 23, 15))
   await page.goto('/data/my-permissions')
@@ -69,7 +72,7 @@ test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', asyn
   const targets = page.getByRole('list', { name: '선택한 데이터' }).getByRole('listitem')
   const reason = page.getByLabel('신청 사유')
   await expect(targets).toHaveCount(1)
-  await expect(targets).toContainText('zone2 / platform1 / crm')
+  await expect(targets).toContainText('데이터베이스 / trino / portal-trino / crm')
   await expect(page.getByLabel('사용 시작일')).toHaveValue('2026-12-23')
   await expect(page.getByLabel('사용 종료일')).toHaveValue('2027-06-30')
   await expect(reason).toHaveValue('고객 정보 정리')
@@ -78,10 +81,10 @@ test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', asyn
   await page.reload()
   await expect(reason).toHaveValue('고객 정보 정리')
   await reason.fill('고객 정보 정리 (담당 부서 확인 완료)')
-  const request = page.waitForRequest('**/api/permission-requests')
+  const request = waitForPermissionRequest(page)
   await page.getByRole('button', { name: '신청', exact: true }).click()
   expect((await request).postDataJSON()).toEqual({
-    targets: ['zone2.platform1.crm'],
+    targets: ['portal-trino.crm'],
     startDate: '2026-12-23',
     endDate: '2027-06-30',
     reason: '고객 정보 정리 (담당 부서 확인 완료)',

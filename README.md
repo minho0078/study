@@ -55,6 +55,23 @@ npx playwright install
 npm run dev
 ```
 
+### API와 목업
+
+화면은 항상 `src/api/*.ts`를 통해 실제 HTTP 요청(`/api/...`)을 보냅니다. 백엔드가 준비되기 전에는 개발 서버(`npm run dev`)와 미리보기 서버(`npm run preview`)가 그 요청에 `mock/`의 데이터로 대신 응답합니다. 목업은 서버에서만 동작하므로 빌드 결과물에는 들어가지 않습니다.
+
+| 위치 | 내용 |
+| --- | --- |
+| `src/api/*.ts` | API 주소와 요청·응답 타입 |
+| `mock/handlers.ts` | 목업으로 응답할 API 목록 |
+| `mock/data/*.ts` | 목업 데이터 |
+
+**API가 완성되면**
+
+1. `mock/handlers.ts`에서 그 API의 줄을 지웁니다. 지운 API는 백엔드(`vite.config.ts`의 `proxy`, `http://localhost:8080`)로 전달됩니다.
+2. 주소나 응답 형식이 다르면 `src/api/*.ts`를 맞춥니다.
+
+모든 API를 한 번에 백엔드로 보내려면 `.env`의 `API_MOCK`을 `false`로 바꿉니다. 목업이 응답한 요청은 개발자 도구의 응답 헤더에 `X-Api-Mock: true`가 표시됩니다.
+
 ### 프로덕션 빌드 (타입 검사, 컴파일, 압축)
 
 ```sh
@@ -187,8 +204,8 @@ const { data: run } = useQuery({
 
 | 화면 | 적용 내용 |
 | --- | --- |
-| `src/views/TestPage.vue` | `useQuery` 조회 예제 (`/test`) |
-| `src/views/MembersPage.vue` | `useQuery` 목록 조회, `useMutation` 삭제 후 목록 갱신 |
+| `src/views/sample/TestPage.vue` | `useQuery` 조회 예제 (`/test`, 개발 서버에서만 열림) |
+| `src/views/PermissionRequestPage.vue` | `useQuery` 여러 목록 조회, `useMutation` 신청 후 신청 내역 갱신 |
 
 ---
 

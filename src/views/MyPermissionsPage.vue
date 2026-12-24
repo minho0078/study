@@ -4,7 +4,12 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { permissionRequestApi, type PermissionStatus } from '@/api/permissionRequests'
-import { ListPagination, SortableTableHead, type SortDirection } from '@/components/common'
+import {
+  ErrorMessage,
+  ListPagination,
+  SortableTableHead,
+  type SortDirection,
+} from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -73,10 +78,10 @@ function toggle(id: string) {
   <section class="mx-auto w-full max-w-5xl space-y-6">
     <div class="space-y-1">
       <h1 class="text-2xl font-semibold">권한 신청 현황</h1>
-      <p class="text-muted-foreground text-sm">API 연결 전이라 샘플 데이터를 표시하고 있습니다.</p>
+      <p class="text-muted-foreground text-sm">신청한 권한의 처리 상태를 확인합니다.</p>
     </div>
 
-    <div class="overflow-hidden rounded-xl border">
+    <div class="bg-background overflow-hidden rounded-xl border">
       <div role="group" aria-label="상태별로 보기" class="flex flex-wrap gap-1 border-b px-4 py-3">
         <button
           v-for="item in filters"
@@ -207,8 +212,8 @@ function toggle(id: string) {
           </template>
           <TableEmpty v-if="isPending" :colspan="4">불러오는 중…</TableEmpty>
           <TableEmpty v-else-if="error" :colspan="4">
-            <div role="alert" class="flex flex-wrap items-center justify-center gap-3">
-              <p class="text-destructive">신청 현황을 불러오지 못했습니다. {{ error.message }}</p>
+            <div class="flex flex-col items-center gap-3 text-center">
+              <ErrorMessage title="신청 현황을 불러오지 못했습니다." :error="error" />
               <Button type="button" variant="outline" size="sm" @click="refetch()"
                 >다시 시도</Button
               >

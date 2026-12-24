@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, ChevronRight, File, Folder } from '@lucide/vue'
 import { TreeItem, TreeRoot } from 'reka-ui'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import type { SearchNode } from '@/api/search'
 import type { TreeItemStatus } from './types'
 
@@ -13,10 +13,16 @@ const props = defineProps<{
   selectedPaths: SearchNode[][]
   /** 처음에 펼쳐 둘 항목의 id (없으면 최상위 항목만 펼침) */
   defaultExpanded?: string[]
+  /** 항목이 바뀌어도 펼치거나 접어 둔 상태를 유지 (새로 생긴 최상위 항목만 펼침) */
+  keepExpanded?: boolean
   /** 여러 개를 체크해서 선택. 체크박스를 눌러야만 체크되고, 줄의 나머지 영역은 펼치고 접기만 함 */
   multiple?: boolean
   /** 항목 id별 상태 배지와 선택 가능 여부 */
   itemStatus?: Map<string, TreeItemStatus>
+  /** 항목 유형(type)별 아이콘 (없으면 폴더·파일 아이콘) */
+  typeIcons?: Record<string, Component>
+  /** 항목 id별로 오른쪽 끝에 표시할 개수 */
+  counts?: Map<string, number>
 }>()
 
 const emit = defineEmits<{
@@ -47,10 +53,16 @@ const isLocked = ({ id }: SearchNode) =>
 const parentIds = (paths: SearchNode[][]) =>
   paths.flatMap((path) => path.slice(0, -1).map((node) => node.id))
 
-// 항목이 바뀌면 처음 상태로 펼침 (선택된 항목은 계속 보이게 함)
+// 항목이 바뀌면 처음 상태로 펼침 (선택된 항목은 계속 보이게 함). keepExpanded면 지금 상태를 유지
 watch(
   () => props.items,
-  (items) => {
+  (items, before) => {
+    if (props.keepExpanded && before) {
+      const old = new Set(before.map((item) => item.id))
+      const added = items.map((item) => item.id).filter((id) => !old.has(id))
+      if (added.length) expanded.value = [...expanded.value, ...added]
+      return
+    }
     const initial = props.defaultExpanded ?? items.map((item) => item.id)
     expanded.value = [...new Set([...initial, ...parentIds(props.selectedPaths)])]
   },
@@ -142,7 +154,7 @@ function onToggle(event: TreeEvent) {
         </span>
       </span>
       <component
-        :is="item.hasChildren ? Folder : File"
+        :is="typeIcons?.[item.value.type] ?? (item.hasChildren ? Folder : File)"
         class="size-4 shrink-0"
         :class="isLocked(item.value) && 'text-muted-foreground'"
       />
@@ -158,6 +170,13 @@ function onToggle(event: TreeEvent) {
       </span>
       <span v-if="!isSelected && includedIds.has(item.value.id)" class="sr-only">
         (선택한 상위 데이터에 포함)
+      </span>
+      <span
+        v-if="counts?.has(item.value.id)"
+        class="ml-auto shrink-0 rounded px-1.5 text-xs font-medium tabular-nums"
+        :class="isSelected ? 'bg-sidebar-active-foreground/20' : 'bg-muted text-muted-foreground'"
+      >
+        {{ counts.get(item.value.id)!.toLocaleString() }}
       </span>
     </TreeItem>
   </TreeRoot>

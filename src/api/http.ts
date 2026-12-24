@@ -21,7 +21,12 @@ export const http = axios.create({
 
 http.interceptors.response.use(
   (res) => res,
-  (error: AxiosError) => {
+  (error: AxiosError<{ message?: string } | undefined>) => {
+    // 서버가 보낸 안내 문구가 있으면 화면에 그대로 표시 (예: 없는 신청 번호입니다.)
+    // TODO: 백엔드의 오류 응답 형식이 정해지면 맞출 것
+    const message = error.response?.data?.message
+    if (message) error.message = message
+
     const status = error.response?.status
 
     // /auth/me의 401은 "아직 로그인 안 함"이라는 정상 응답 → 가드가 직접 처리
