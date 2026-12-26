@@ -28,7 +28,7 @@ const from = computed(() => (typeof route.query.from === 'string' ? route.query.
     </p>
 
     <p v-if="auth.user" class="text-xs text-muted-foreground">
-      현재 계정: {{ auth.user.name }} ({{ auth.user.roles.join(', ') || '권한 없음' }})
+      현재 계정: {{ auth.user.name }} ({{ auth.role }})
     </p>
 
     <div class="flex gap-2">

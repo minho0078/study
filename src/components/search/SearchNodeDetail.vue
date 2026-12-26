@@ -80,7 +80,9 @@ const summary = computed(() => {
             aria-hidden="true"
           />
           <div class="min-w-0">
-            <RouterLink :to="nodeRoute(child)" class="break-words hover:underline">{{
+            <!-- 열은 이동하지 않고 이름만 표시 -->
+            <p v-if="child.type === 'Column'" class="break-words">{{ child.name }}</p>
+            <RouterLink v-else :to="nodeRoute(child)" class="break-words hover:underline">{{
               child.name
             }}</RouterLink>
             <p v-if="child.description" class="text-muted-foreground text-xs">

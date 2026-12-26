@@ -54,6 +54,7 @@ export const permissionRequests: PermissionRequestDetail[] = [
     endDate: '2027-06-30',
     reason: '고객 정보 정리',
     status: 'reject',
+    rejectReason: '사용 목적을 더 자세히 적어 주세요.',
     requestedAt: '2026-12-15',
   },
   {
@@ -84,6 +85,7 @@ export const permissionRequests: PermissionRequestDetail[] = [
     endDate: '2027-05-31',
     reason: '재고 데이터 검토',
     status: 'reject',
+    rejectReason: '재고 데이터는 담당 부서의 확인이 먼저 필요합니다.',
     requestedAt: '2026-11-20',
   },
   {
@@ -108,6 +110,7 @@ export const permissionRequests: PermissionRequestDetail[] = [
     endDate: '2027-10-31',
     reason: '분석 환경 점검',
     status: 'reject',
+    rejectReason: '필요한 데이터만 골라서 다시 신청해 주세요.',
     requestedAt: '2026-10-30',
   },
   {

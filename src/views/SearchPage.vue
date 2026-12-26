@@ -3,7 +3,7 @@
 // 트리에는 검색 결과를 표시하고, 검색어가 없으면 전체 데이터를 표시
 import { useQuery } from '@tanstack/vue-query'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, watch } from 'vue'
+import { computed, useTemplateRef, watch, watchPostEffect } from 'vue'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { searchApi, type SearchNode } from '@/api/search'
 import { ErrorMessage, ListPagination } from '@/components/common'
@@ -12,7 +12,7 @@ import {
   SearchNodeDetail,
   SearchQueryBar,
   SearchResultCard,
-  SearchSortMenu,
+  SearchResultHeader,
   SearchTree,
 } from '@/components/search'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -25,7 +25,7 @@ import {
   SidebarInset,
   SidebarProvider,
 } from '@/components/ui/sidebar'
-import { usePagination } from '@/composables/usePagination'
+import { PAGE_SIZE, usePagination } from '@/composables/usePagination'
 import {
   ASSET_TYPES,
   buildExploreTree,
@@ -146,11 +146,17 @@ const filterOptions = computed(() =>
   }),
 )
 
-// 다른 항목이나 검색어로 이동하는 주소에는 page가 없어 1페이지부터 표시
+/** 상세 정보를 볼 항목이 있는 페이지. 목록에 없으면 1페이지 */
+const assetPage = computed(() => {
+  const index = rows.value.findIndex((path) => path.at(-1)!.id === queryValue('asset'))
+  return Math.floor(Math.max(index, 0) / PAGE_SIZE) + 1
+})
+
+// 주소에 page가 없으면(다른 항목이나 검색어로 이동한 경우 등) 1페이지나 asset이 있는 페이지를 표시
 const { page, pagedRows } = usePagination(
   rows,
   computed({
-    get: () => Number(queryValue('page')),
+    get: () => Number(queryValue('page')) || assetPage.value,
     set: (value) =>
       router.push({
         query: { ...route.query, page: value > 1 ? value : undefined, asset: undefined },
@@ -174,6 +180,21 @@ const detailPath = computed(() => {
   return selected.value && !types.value.length && matches(selectedPath.value)
     ? selectedPath.value
     : undefined
+})
+
+// 고른 항목이 있는 주소로 화면을 열면(새 창, 새로고침 등) 그 항목이 보이도록 처음 한 번만 스크롤
+const resultList = useTemplateRef('resultList')
+let shouldReveal = !!queryValue('asset')
+watchPostEffect(() => {
+  if (!shouldReveal || !data.value) return
+  shouldReveal = false
+  const card = resultList.value?.querySelector('[aria-pressed="true"]')
+  const area = card?.closest('[data-scroll-area]')
+  if (!card || !area) return
+  const { top, bottom } = card.getBoundingClientRect()
+  const view = area.getBoundingClientRect()
+  // 이미 다 보이면 움직이지 않음
+  if (top < view.top || bottom > view.bottom) card.scrollIntoView({ block: 'center' })
 })
 
 function selectAsset(id: string | undefined) {
@@ -296,22 +317,21 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
           <template v-else>
             <div class="flex items-start gap-4">
               <div v-if="rows.length" class="min-w-0 flex-1 space-y-3">
-                <div class="flex min-h-8 items-center justify-between gap-2">
-                  <p class="text-muted-foreground text-sm" aria-live="polite">
-                    결과 {{ rows.length.toLocaleString() }}건
-                  </p>
-                  <SearchSortMenu :model-value="sort" @update:model-value="setSort" />
+                <p class="text-muted-foreground text-sm" aria-live="polite">
+                  결과 {{ rows.length.toLocaleString() }}건
+                </p>
+                <div>
+                  <SearchResultHeader :model-value="sort" @update:model-value="setSort" />
+                  <ul ref="resultList" aria-label="탐색 결과" class="space-y-2">
+                    <SearchResultCard
+                      v-for="path in pagedRows"
+                      :key="path.at(-1)!.id"
+                      :path="path"
+                      :active="path === detailPath"
+                      @select="selectAsset(path.at(-1)!.id)"
+                    />
+                  </ul>
                 </div>
-                <ul aria-label="탐색 결과" class="space-y-3">
-                  <SearchResultCard
-                    v-for="path in pagedRows"
-                    :key="path.at(-1)!.id"
-                    :path="path"
-                    :to="nodeRoute(path.at(-1)!)"
-                    :active="path === detailPath"
-                    @select="selectAsset(path.at(-1)!.id)"
-                  />
-                </ul>
                 <ListPagination v-model:page="page" :total="rows.length" />
               </div>
               <p v-else class="text-muted-foreground min-w-0 flex-1 text-sm">
@@ -320,11 +340,11 @@ const breadcrumbs = computed<BreadcrumbEntry[]>(() => [
                 }}
               </p>
 
-              <!-- GNB(h-16) 아래에 고정하고, 내용이 길면 패널 안에서 스크롤 -->
+              <!-- 스크롤해도 GNB(h-16) 아래에 고정하고, 내용이 길면 패널 안에서 스크롤 -->
               <aside
                 v-if="isWide && detailPath"
                 aria-label="상세 정보"
-                class="bg-background sticky top-20 max-h-[calc(100svh-6rem)] w-80 shrink-0 overflow-y-auto rounded-xl border"
+                class="bg-background sticky top-4 max-h-[calc(100svh-6rem)] w-80 shrink-0 overflow-y-auto rounded-xl border"
               >
                 <SearchNodeDetail :path="detailPath" :node-route="nodeRoute" />
               </aside>

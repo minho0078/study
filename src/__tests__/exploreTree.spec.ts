@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { findNodePath } from '@/lib/searchNodes'
-import { buildExploreTree, exploreNodeId, matchesDomains, parseAssetTypes } from '@/lib/exploreTree'
+import {
+  buildExploreTree,
+  exploreNodeId,
+  matchesDomains,
+  parseAssetTypes,
+  exploreTargetQuery,
+} from '@/lib/exploreTree'
 import { searchTree as tree } from '../../mock/data/searchTree'
 
 const { items, counts, groups } = buildExploreTree(tree)
@@ -42,5 +48,19 @@ describe('exploreTree', () => {
   it('주소의 유형 값에서 모르는 값과 중복을 뺀다', () => {
     expect(parseAssetTypes('Table,Foo,Database,Table')).toEqual(['Database', 'Table'])
     expect(parseAssetTypes('')).toEqual([])
+  })
+})
+
+describe('exploreTargetQuery', () => {
+  it('테이블과 열은 바로 위 항목에서 선택하고, 나머지는 그 위치를 연다', () => {
+    const query = (id: string, type: string, name: string) =>
+      exploreTargetQuery({ id, type, path: ['상위', name] })
+    expect(query('db.sales.orders', 'Table', 'orders')).toEqual({
+      node: 'db.sales',
+      asset: 'db.sales.orders',
+    })
+    expect(query('db.sales.v1.orders', 'Table', 'v1.orders')).toMatchObject({ node: 'db.sales' })
+    expect(query('db.sales.orders.id', 'Column', 'id')).toMatchObject({ node: 'db.sales.orders' })
+    expect(query('db.sales', 'Schema', 'sales')).toEqual({ node: 'db.sales' })
   })
 })

@@ -76,7 +76,7 @@ function onEscape() {
 <template>
   <header
     ref="header"
-    class="bg-background sticky top-0 z-40 shrink-0 border-b"
+    class="bg-background relative z-40 shrink-0 border-b"
     @focusout="onFocusout"
     @keydown.esc="onEscape"
   >

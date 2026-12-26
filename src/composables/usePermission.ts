@@ -1,4 +1,5 @@
 import { storeToRefs } from 'pinia'
+import type { Role } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 
 /**
@@ -9,8 +10,8 @@ export function usePermission() {
   const auth = useAuthStore()
   const { user } = storeToRefs(auth)
 
-  /** can('ADMIN'), can('ADMIN', 'MANAGER') → 하나라도 있으면 true */
-  const can = (...roles: string[]) => auth.hasRole(...roles)
+  /** can('ADMIN'), can('ADMIN', 'SUPER_ADMIN') → 현재 역할이 그중 하나면 true */
+  const can = (...roles: Role[]) => auth.hasRole(...roles)
 
   return { user, can }
 }

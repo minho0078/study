@@ -1,7 +1,10 @@
 import { isAxiosError } from 'axios'
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
-import { authApi, type User } from '@/api/auth'
+import { authApi, type Role, type User } from '@/api/auth'
+
+/** 역할을 여러 개 받으면 앞에 있는 것을 사용 */
+const ROLE_PRIORITY: Role[] = ['SUPER_ADMIN', 'ADMIN', 'USER']
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -19,10 +22,15 @@ export const useAuthStore = defineStore('auth', () => {
     return loadError.value ? 'error' : 'guest'
   })
 
-  /** 넘긴 역할 중 하나라도 있으면 true */
-  function hasRole(...roles: string[]) {
-    const mine = user.value?.roles ?? []
-    return roles.some((role) => mine.includes(role))
+  /** 현재 사용자의 역할. 아는 역할이 없으면 USER로 보고, 사용자를 모르면 undefined */
+  const role = computed<Role | undefined>(() => {
+    const mine = user.value?.roles
+    return mine && (ROLE_PRIORITY.find((item) => mine.includes(item)) ?? 'USER')
+  })
+
+  /** 현재 역할이 넘긴 역할 중 하나면 true. ADMIN이라고 USER의 화면까지 볼 수 있는 것은 아님 */
+  function hasRole(...roles: Role[]) {
+    return !!role.value && roles.includes(role.value)
   }
 
   /** 세션 쿠키로 로그인 상태 복원. 동시에 여러 번 불려도 요청은 한 번만 */
@@ -73,6 +81,7 @@ export const useAuthStore = defineStore('auth', () => {
     loadError,
     userStatus,
     isLoggedIn,
+    role,
     hasRole,
     fetchMe,
     login,

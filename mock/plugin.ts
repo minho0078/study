@@ -1,11 +1,24 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { loadEnv, type Plugin } from 'vite'
-import { resolveMock } from './resolve.ts'
+import { findMock } from './resolve.ts'
 
-function middleware(req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) {
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = []
+  for await (const chunk of req) chunks.push(chunk as Buffer)
+  const text = Buffer.concat(chunks).toString()
+  return text ? JSON.parse(text) : undefined
+}
+
+async function middleware(
+  req: IncomingMessage,
+  res: ServerResponse,
+  next: (error?: unknown) => void,
+) {
   try {
-    const mock = resolveMock(req.method ?? 'GET', req.url ?? '/')
-    if (!mock) return next()
+    // 백엔드로 넘길 요청은 본문을 읽지 않고 그대로 전달
+    const respond = findMock(req.method ?? 'GET', req.url ?? '/')
+    if (!respond) return next()
+    const mock = respond(await readBody(req))
     res.statusCode = mock.status ?? 200
     // 개발자 도구에서 실제 API의 응답과 구분하기 위한 표시
     res.setHeader('X-Api-Mock', 'true')

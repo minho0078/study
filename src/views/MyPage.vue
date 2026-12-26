@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { ChevronRight, ShieldCheck } from '@lucide/vue'
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { ErrorMessage, UserAvatar } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/composables/useCurrentUser'
+import { canAccess } from '@/router/guards'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const user = useCurrentUser()
+const router = useRouter()
 
-const menus = [
+const allMenus = [
   {
     title: '내 권한 목록',
     description: '사용할 수 있는 데이터와 기간',
@@ -18,6 +21,7 @@ const menus = [
     icon: ShieldCheck,
   },
 ]
+const menus = computed(() => allMenus.filter(({ to }) => canAccess(router.resolve(to).meta)))
 </script>
 
 <template>
@@ -57,7 +61,11 @@ const menus = [
       </div>
     </div>
 
-    <nav aria-label="마이페이지 메뉴" class="bg-background overflow-hidden rounded-lg border">
+    <nav
+      v-if="menus.length"
+      aria-label="마이페이지 메뉴"
+      class="bg-background overflow-hidden rounded-lg border"
+    >
       <ul class="divide-y">
         <li v-for="menu in menus" :key="menu.title">
           <RouterLink

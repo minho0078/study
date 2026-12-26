@@ -16,6 +16,7 @@ test('신청을 펼쳐 대상 데이터와 신청 사유를 볼 수 있다', asy
   await expect(targets).toContainText(
     '데이터베이스 / trino / portal-trino / marketing / campaign / surveys',
   )
+  await expect(targets.getByRole('link')).toHaveCount(0)
   await expect(page.getByText('연말 고객 반응 분석')).toBeVisible()
 
   // 줄의 다른 곳을 눌러도 접힘
@@ -46,7 +47,7 @@ test('좁은 화면에서는 숨긴 항목을 펼친 영역에서 볼 수 있다
   await expect(period).toHaveCount(0)
   await page.getByRole('button', { name: 'inventory 외 2개' }).click()
   await expect(period).toHaveCount(1)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.locator('[data-scroll-area]').evaluate((el) => el.scrollWidth)).toBe(390)
 })
 
 test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', async ({ page }) => {
@@ -66,6 +67,7 @@ test('반려된 신청은 이전 내용을 채워 재신청할 수 있다', asyn
 
   await page.getByRole('button', { name: '반려 3' }).click()
   await page.getByRole('cell').getByRole('button', { name: 'crm' }).click()
+  await expect(page.getByText('사용 목적을 더 자세히 적어 주세요.')).toBeVisible()
   await reapply.click()
   await expect(page).toHaveURL('/data/permission-request?reapply=P-1002')
 

@@ -10,6 +10,7 @@ import {
   SortableTableHead,
   type SortDirection,
 } from '@/components/common'
+import { PermissionRequestInfo, StatusFilter } from '@/components/permission'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -82,18 +83,8 @@ function toggle(id: string) {
     </div>
 
     <div class="bg-background overflow-hidden rounded-xl border">
-      <div role="group" aria-label="상태별로 보기" class="flex flex-wrap gap-1 border-b px-4 py-3">
-        <button
-          v-for="item in filters"
-          :key="item.value"
-          type="button"
-          :aria-pressed="filter === item.value"
-          class="text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground focus-visible:ring-ring/50 rounded-md px-3 py-1.5 text-sm whitespace-nowrap outline-none focus-visible:ring-3 aria-pressed:font-medium"
-          @click="filter = item.value"
-        >
-          {{ item.label }}
-          <span class="text-muted-foreground font-normal">{{ item.count }}</span>
-        </button>
+      <div class="border-b px-4 py-3">
+        <StatusFilter v-model="filter" :items="filters" />
       </div>
 
       <!-- 좁은 화면에서는 대상 데이터와 상태만 보이고, 나머지는 펼친 영역에 표시 -->
@@ -171,33 +162,12 @@ function toggle(id: string) {
               class="hover:bg-transparent"
             >
               <TableCell :colspan="4" class="pt-0 pr-6 pb-5 pl-11 whitespace-normal">
-                <ul aria-label="대상 데이터" class="divide-y rounded-md border">
-                  <li
-                    v-for="target in permission.targets"
-                    :key="target.path.join('/')"
-                    class="flex justify-between gap-3 px-3 py-2"
-                  >
-                    <span class="min-w-0 break-words">
-                      <span v-if="target.path.length > 1" class="text-muted-foreground">
-                        {{ target.path.slice(0, -1).join(' / ') }} /
-                      </span>
-                      <span class="font-medium">{{ target.path.at(-1) }}</span>
-                    </span>
-                    <span class="text-muted-foreground shrink-0">{{ target.type }}</span>
-                  </li>
-                </ul>
-                <dl
-                  class="[&_dt]:text-muted-foreground mt-3 grid grid-cols-[5rem_1fr] gap-y-1 break-words"
-                >
-                  <dt class="md:hidden">사용 기간</dt>
-                  <dd class="md:hidden">{{ permission.startDate }} ~ {{ permission.endDate }}</dd>
-                  <dt class="md:hidden">신청일</dt>
-                  <dd class="md:hidden">{{ permission.requestedAt }}</dd>
-                  <dt>신청 사유</dt>
-                  <dd class="min-w-0">{{ permission.reason }}</dd>
-                  <dt>신청 번호</dt>
-                  <dd>{{ permission.id }}</dd>
-                </dl>
+                <PermissionRequestInfo :request="permission">
+                  <template v-if="permission.rejectReason">
+                    <dt>반려 사유</dt>
+                    <dd class="min-w-0">{{ permission.rejectReason }}</dd>
+                  </template>
+                </PermissionRequestInfo>
                 <div v-if="permission.status === 'reject'" class="mt-4 flex justify-end">
                   <Button as-child size="sm">
                     <RouterLink

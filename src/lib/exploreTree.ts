@@ -39,6 +39,10 @@ export function descendantPaths(nodes: SearchNode[], parents: SearchNode[] = [])
   })
 }
 
+/** 화면에 표시하는 상위 항목. 분류(데이터베이스)와 서비스 유형(mssql, trino)은 빼고 서비스부터 */
+export const shownParents = (path: SearchNode[]) =>
+  path.slice(0, -1).filter(({ type }) => !['Category', 'ServiceType'].includes(type))
+
 /** 따로 지정하지 않은 정보는 가장 가까운 상위 항목의 값을 따름 */
 export const inheritedValue = (
   path: SearchNode[],
@@ -120,4 +124,23 @@ export function exploreNodeId(
   const type = index < 0 ? (types.length === 1 ? types[0]! : '') : path.at(-1)!.type
   const id = isGrouped(type) ? groupId(parent.id, type) : ''
   return groups.has(id) ? id : parent.id
+}
+
+/**
+ * 탐색 화면에서 이 데이터를 보여 주는 주소의 조건
+ * 테이블과 열은 바로 위 항목의 목록에서 선택한 상태로, 나머지는 그 위치의 목록으로 엶
+ */
+export function exploreTargetQuery({
+  id,
+  path,
+  type,
+}: {
+  id: string
+  path: string[]
+  type: string
+}) {
+  const name = path.at(-1) ?? ''
+  if (!isGrouped(type) || path.length < 2 || !id.endsWith(`.${name}`)) return { node: id }
+  // 이름에 점이 있을 수 있어 마지막 점이 아니라 이름 길이로 자름
+  return { node: id.slice(0, -(name.length + 1)), asset: id }
 }

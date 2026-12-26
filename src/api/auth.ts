@@ -1,5 +1,12 @@
 import { http } from './http'
 
+/**
+ * USER: 데이터를 탐색하고 권한을 신청
+ * ADMIN: 신청된 권한을 승인하거나 반려
+ * SUPER_ADMIN: ADMIN을 임명하거나 해제
+ */
+export type Role = 'USER' | 'ADMIN' | 'SUPER_ADMIN'
+
 export interface User {
   id: string
   name: string

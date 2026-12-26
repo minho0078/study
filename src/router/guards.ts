@@ -1,4 +1,4 @@
-import type { Router } from 'vue-router'
+import type { RouteMeta, Router } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 /**
@@ -11,6 +11,29 @@ export function safeRedirect(value: unknown, fallback = '/') {
   return value
 }
 
+/** 현재 사용자의 역할로 볼 수 있는 화면인지 (GNB 등에서 메뉴를 숨길 때도 사용) */
+export function canAccess({ roles }: RouteMeta) {
+  return !roles || useAuthStore().hasRole(...roles)
+}
+
+/**
+ * meta.roles가 있는 화면은 그 역할만 열 수 있게 함
+ * 화면을 가리는 것뿐이므로 실제 차단은 반드시 서버에서 한다.
+ */
+export function setupRoleGuard(router: Router) {
+  router.beforeEach(async (to) => {
+    if (!to.meta.roles) return true
+
+    const auth = useAuthStore()
+    if (!auth.loaded) await auth.fetchMe()
+    // 서버 오류로 역할을 모르면 막지 않음 (GNB에서 다시 시도할 수 있고, 역할을 알게 되면 GnbLayout이 확인)
+    if (auth.loadError) return true
+    if (!auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
+    return canAccess(to.meta) || { name: 'forbidden', query: { from: to.fullPath } }
+  })
+}
+
+/** 모든 화면에 로그인을 요구 */
 export function setupGuards(router: Router) {
   router.beforeEach(async (to) => {
     const auth = useAuthStore()
@@ -30,12 +53,6 @@ export function setupGuards(router: Router) {
     // 3) 로그인 필요
     if (!auth.isLoggedIn) {
       return { name: 'login', query: { redirect: to.fullPath } }
-    }
-
-    // 4) 권한 필요
-    const roles = to.meta.roles
-    if (roles?.length && !auth.hasRole(...roles)) {
-      return { name: 'forbidden', query: { from: to.fullPath } }
     }
 
     return true

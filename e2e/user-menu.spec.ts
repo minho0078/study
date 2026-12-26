@@ -49,7 +49,8 @@ test('사용자 정보를 불러오지 못하면 GNB에 알리고 다시 시도�
   // 좁은 화면에서는 아이콘만 보이고 화면 밖으로 넘치지 않음
   await page.setViewportSize({ width: 360, height: 800 })
   await expect(retry).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  // 너비를 바꾼 직후에는 배치가 끝나지 않았을 수 있어 기다리며 잼
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 
   await page.unroute('**/api/auth/me')
   await retry.click()

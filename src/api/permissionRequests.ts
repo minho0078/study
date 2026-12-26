@@ -18,6 +18,8 @@ export interface PermissionRequestDetail extends Omit<PermissionRequest, 'target
   targets: { id: string; path: string[]; type: string }[]
   status: PermissionStatus
   requestedAt: string
+  /** 반려한 관리자가 적은 사유 */
+  rejectReason?: string
 }
 
 export const permissionRequestApi = {
